@@ -1,0 +1,587 @@
+<!doctype html>
+<html lang="ca">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Taller de Cartolina</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@600;700;800&family=Patrick+Hand&display=swap">
+<style>
+/* Layout: a projected craft workshop laid out on a green cutting mat (1 cm grid). Each step is a cardstock "fitxa" with a
+   diagram on the left and big instructions on the right. Diagram code: dashed = fold, red = cut, arrows = move. Single look by choice. */
+:root{
+  color-scheme: dark;
+  --mat:#1b4c40; --mat-2:#153d33; --grid:rgba(255,255,255,.055); --grid-strong:rgba(255,255,255,.11);
+  --paper:#fdf8ee; --paper-2:#f3e8d2; --ink:#22302b; --ink-2:#5b6a64;
+  --red:#e0313f; --red-deep:#9f1f2b; --gold:#f2b23a; --gold-deep:#a5741a; --green:#2e8b57; --snow:#f6faf7; --dim:#bfd6cc;
+  --line:rgba(246,250,247,.18);
+  --f-display:"Fredoka","Nunito",system-ui,sans-serif;
+  --f-body:"Nunito",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --f-hand:"Patrick Hand","Segoe Print","Comic Sans MS",cursive;
+}
+html,body{height:100%}
+[hidden]{display:none !important}
+body{margin:0; color:var(--snow); font-family:var(--f-body); overflow:hidden;
+  background-color:var(--mat);
+  background-image:
+    linear-gradient(var(--grid-strong) 1px, transparent 1px), linear-gradient(90deg, var(--grid-strong) 1px, transparent 1px),
+    linear-gradient(var(--grid) 1px, transparent 1px), linear-gradient(90deg, var(--grid) 1px, transparent 1px);
+  background-size:200px 200px, 200px 200px, 40px 40px, 40px 40px}
+#confetti{position:fixed; inset:0; width:100%; height:100%; pointer-events:none; z-index:70}
+.app{position:relative; z-index:1; height:100%; display:flex; flex-direction:column; gap:10px;
+  padding-left:max(16px, env(safe-area-inset-left,0px)); padding-right:max(16px, env(safe-area-inset-right,0px)); padding-block:10px 12px}
+:focus-visible{outline:3px solid var(--gold); outline-offset:3px}
+
+.topbar{display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap}
+.brand{display:flex; align-items:center; gap:.6em; font:700 clamp(1rem,2.3vmin,1.45rem)/1 var(--f-display); flex-wrap:wrap; background:none; border:0; color:var(--snow); cursor:pointer; padding:0}
+.rchip{font:700 .75em var(--f-body); color:var(--dim); border:1px solid var(--line); border-radius:999px; padding:.3em .8em}
+.tools{display:flex; gap:6px; flex-wrap:wrap; align-items:center}
+.tbtn{display:inline-flex; align-items:center; gap:.45em; background:rgba(0,0,0,.18); border:1px solid var(--line); color:var(--snow); border-radius:10px; padding:.45em .75em; font:700 clamp(.8rem,1.6vmin,1rem) var(--f-body); cursor:pointer}
+.tbtn:hover{background:rgba(0,0,0,.3)}
+.tbtn svg{width:1.15em; height:1.15em; flex:none}
+.tbtn[aria-pressed="false"]{opacity:.55}
+@media (max-width:760px){.tbtn .tl{display:none}}
+.ttimer{display:inline-flex; align-items:center; gap:6px; background:var(--paper); color:var(--ink); border-radius:12px; padding:3px 4px 3px 12px; font:700 clamp(.85rem,1.8vmin,1.1rem) var(--f-body)}
+.ttimer .tv{font:700 1.35em/1 var(--f-display); font-variant-numeric:tabular-nums; min-width:3.1em; text-align:right}
+.ttimer.low .tv{color:var(--red)}
+.ttimer button{border:0; border-radius:9px; background:var(--ink); color:var(--paper); font:800 .9em var(--f-body); padding:.4em .7em; cursor:pointer}
+.ttimer .lbl{color:var(--ink-2)}
+@media (max-width:760px){.ttimer .lbl{display:none}}
+
+.stage{flex:1; min-height:0; overflow-y:auto; overflow-x:hidden; display:flex; flex-direction:column}
+.screen{margin-block:auto; width:100%; display:flex; flex-direction:column; align-items:center; padding-block:1vmin}
+.h1{font:700 clamp(2.4rem,8.5vmin,6.5rem)/.95 var(--f-display); margin:0; text-wrap:balance}
+.h2{font:700 clamp(1.8rem,5.6vmin,4rem)/1 var(--f-display); margin:0; text-wrap:balance}
+.eyebrow{margin:0; font-weight:800; text-transform:uppercase; letter-spacing:.14em; color:var(--gold); font-size:clamp(.8rem,1.9vmin,1.2rem)}
+.say{margin:0; font-size:clamp(1.05rem,2.7vmin,1.8rem); font-weight:700; color:var(--dim); text-wrap:balance; max-width:46ch}
+.controls{display:flex; gap:12px; flex-wrap:wrap; align-items:center}
+.btn{font:700 clamp(1rem,2.5vmin,1.7rem)/1.1 var(--f-display); padding:.5em 1.15em .45em; border-radius:14px; border:0; cursor:pointer; background:var(--paper); color:var(--ink); box-shadow:0 .2em 0 rgba(0,0,0,.35); transition:transform .08s, box-shadow .08s}
+.btn:active{transform:translateY(.14em); box-shadow:0 .06em 0 rgba(0,0,0,.35)}
+.btn.red{background:var(--red); color:#fff; box-shadow:0 .2em 0 var(--red-deep)}
+.btn.gold{background:var(--gold); color:var(--ink); box-shadow:0 .2em 0 var(--gold-deep)}
+.btn.ghost{background:transparent; color:var(--snow); border:2px solid var(--line); box-shadow:none}
+.btn.small{font-size:clamp(.9rem,2vmin,1.2rem)}
+.btn:disabled{opacity:.35; cursor:default}
+kbd{font:700 .55em var(--f-body); border:1.5px solid currentColor; border-radius:6px; padding:.1em .45em; margin-left:.55em; vertical-align:.2em; opacity:.7}
+
+.chips{display:flex; gap:6px; flex-wrap:wrap}
+.chip{font:800 clamp(.72rem,1.6vmin,.95rem) var(--f-body); border-radius:999px; padding:.25em .7em; background:var(--paper-2); color:var(--ink)}
+.chip.lv1{background:#cdeedb} .chip.lv2{background:#ffe2a6} .chip.lv3{background:#ffc9cd}
+.chip.tag{background:var(--ink); color:var(--paper)}
+
+/* cover */
+.cover{width:100%; max-width:1500px; display:grid; gap:2.4vmin}
+.cover-head{display:flex; justify-content:space-between; align-items:flex-end; gap:16px 30px; flex-wrap:wrap}
+.cover-head .h1 em{font-style:normal; color:var(--gold)}
+.extras{display:flex; gap:8px; flex-wrap:wrap}
+.proj-grid{display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:clamp(10px,1.6vmin,18px)}
+@media (max-width:1100px){.proj-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media (max-width:640px){.proj-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:420px){.proj-grid{grid-template-columns:minmax(0,1fr)}}
+.proj{display:grid; gap:.6em; align-content:start; text-align:left; background:var(--paper); color:var(--ink); border:0; border-radius:16px; padding:10px 10px 14px; cursor:pointer; box-shadow:0 8px 0 rgba(0,0,0,.25); transition:transform .15s; min-width:0}
+.proj:nth-child(odd){transform:rotate(-1.2deg)} .proj:nth-child(even){transform:rotate(1deg)}
+.proj:hover{transform:translateY(-4px) rotate(0)}
+.proj .fig{background:#fffdf7; border-radius:10px}
+.proj b{font:700 clamp(1.05rem,2.5vmin,1.6rem)/1.05 var(--f-display); padding-inline:4px}
+.proj .sub{font-weight:700; color:var(--ink-2); font-size:clamp(.8rem,1.7vmin,1rem); padding-inline:4px; line-height:1.25}
+.proj .chips{padding-inline:4px}
+
+.fig{display:block; width:100%; height:auto}
+.fig text{font-family:var(--f-hand)}
+
+/* intro & steps */
+.step-wrap{display:grid; grid-template-columns:minmax(0,1.25fr) minmax(0,1fr); gap:4vmin; align-items:center; width:100%; max-width:1500px}
+@media (max-width:860px){.step-wrap{grid-template-columns:minmax(0,1fr)}}
+.fitxa{background:var(--paper); border-radius:18px; padding:clamp(10px,2vmin,22px); box-shadow:0 1.2vmin 0 rgba(0,0,0,.25), 0 20px 50px rgba(0,0,0,.25); position:relative; min-width:0}
+.fitxa .fig{max-height:62vh}
+.fitxa.anim{animation:slidein .45s cubic-bezier(.2,.9,.3,1.15)}
+@keyframes slidein{from{transform:translateX(30px) rotate(1.5deg); opacity:0}to{transform:none; opacity:1}}
+.fitxa .stepno{position:absolute; left:-10px; top:-14px; background:var(--red); color:#fff; font:700 clamp(1.4rem,4vmin,2.6rem)/1 var(--f-display); width:1.8em; height:1.8em; border-radius:50%; display:grid; place-items:center; box-shadow:0 4px 0 var(--red-deep)}
+.txt{display:grid; gap:2vmin; min-width:0}
+.txt .h2{font-size:clamp(2rem,6.4vmin,4.6rem)}
+.txt .d{margin:0; font-size:clamp(1.15rem,3.4vmin,2.3rem); font-weight:700; line-height:1.3; text-wrap:pretty}
+.tip{display:flex; gap:.6em; align-items:flex-start; background:rgba(0,0,0,.2); border-left:0; border-radius:14px; padding:.7em 1em; font-size:clamp(1rem,2.5vmin,1.6rem); font-weight:700; color:var(--dim)}
+.tip b{color:var(--gold); font-family:var(--f-display); flex:none}
+.dots{display:flex; gap:8px; flex-wrap:wrap}
+.dots button{width:clamp(14px,2.2vmin,22px); height:clamp(14px,2.2vmin,22px); border-radius:50%; border:2px solid var(--line); background:transparent; padding:0; cursor:pointer}
+.dots button.on{background:var(--gold); border-color:var(--gold)}
+.dots button.done{background:var(--dim); border-color:var(--dim)}
+.mat-list{list-style:none; margin:0; padding:0; display:grid; gap:.5em; font-size:clamp(1.05rem,2.9vmin,1.9rem); font-weight:700}
+.mat-list li{display:flex; gap:.6em; align-items:center}
+.mat-list li::before{content:""; flex:none; width:.9em; height:.9em; border-radius:4px; border:3px solid var(--gold)}
+
+/* legend */
+.legend{display:flex; flex-wrap:wrap; gap:10px 22px; font-weight:800; font-size:clamp(.95rem,2.2vmin,1.35rem); color:var(--dim); align-items:center}
+.legend span{display:inline-flex; align-items:center; gap:.5em}
+.legend svg{width:3em; height:1em}
+
+/* messages & languages */
+.msg-wrap{display:grid; gap:3vmin; justify-items:center; width:100%; max-width:1300px; text-align:center}
+.postal{background:var(--paper); color:var(--ink); border-radius:16px; padding:5vmin 6vmin; transform:rotate(-1.5deg); box-shadow:0 1.2vmin 0 rgba(0,0,0,.25); max-width:100%; position:relative; border:10px solid var(--red); outline:3px dashed var(--paper); outline-offset:-22px}
+.postal p{margin:0; font:400 clamp(2rem,7vmin,5.2rem)/1.1 var(--f-hand); text-wrap:balance}
+.postal.pop{animation:popin .45s cubic-bezier(.2,.9,.3,1.4)}
+@keyframes popin{from{transform:scale(.7) rotate(-6deg); opacity:0}to{transform:rotate(-1.5deg); opacity:1}}
+.lang-grid{display:grid; grid-template-columns:repeat(auto-fill,minmax(min(100%,230px),1fr)); gap:10px; width:100%; max-width:1500px}
+.lang{background:var(--paper); color:var(--ink); border-radius:14px; padding:.6em .9em; display:grid; gap:.1em; box-shadow:0 5px 0 rgba(0,0,0,.2)}
+.lang b{font:400 clamp(1.4rem,3.6vmin,2.4rem)/1.1 var(--f-hand); overflow-wrap:anywhere}
+.lang span{font-weight:800; color:var(--ink-2); font-size:clamp(.75rem,1.6vmin,.95rem); text-transform:uppercase; letter-spacing:.08em}
+
+/* done */
+.done{display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:4vmin; align-items:center; width:100%; max-width:1400px}
+@media (max-width:860px){.done{grid-template-columns:minmax(0,1fr)}}
+.ideas{list-style:none; padding:0; margin:0; display:grid; gap:.7em; font-size:clamp(1rem,2.6vmin,1.7rem); font-weight:700}
+.ideas li{display:flex; gap:.6em} .ideas li::before{content:"★"; color:var(--gold)}
+
+/* toast & overlay */
+.toast{position:fixed; left:50%; top:calc(70px + env(safe-area-inset-top,0px)); transform:translateX(-50%); z-index:60; background:var(--gold); color:var(--ink); font:700 clamp(1.2rem,3.4vmin,2.2rem)/1.1 var(--f-display); padding:.6em 1.2em; border-radius:16px; box-shadow:0 10px 30px rgba(0,0,0,.35); animation:popin2 .4s cubic-bezier(.2,.9,.3,1.4); max-width:calc(100% - 32px); text-align:center}
+.toast.red{background:var(--red); color:#fff}
+@keyframes popin2{from{transform:translateX(-50%) scale(.6); opacity:0}to{transform:translateX(-50%); opacity:1}}
+@media (prefers-reduced-motion: reduce){*,*::before,*::after{animation:none !important; transition:none !important}}
+</style>
+</head>
+<body>
+
+<div class="app">
+  <header class="topbar">
+    <button class="brand" data-action="home" aria-label="Torna a l'inici"><span>Taller de Cartolina</span><span class="rchip" id="rchip">Inici</span></button>
+    <div class="tools">
+      <div class="ttimer" id="ttimer" role="timer" aria-label="Temps de taller">
+        <span class="lbl">Temps</span><span class="tv" id="tv">20:00</span>
+        <button data-action="tt-toggle" id="ttbtn" aria-label="Engega o atura el temps de taller">▶</button>
+        <button data-action="tt-plus" aria-label="Afegeix 5 minuts">+5</button>
+      </div>
+      <button class="tbtn" id="b-sound" data-action="sound" aria-pressed="true" aria-label="So">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M18.5 5.5a9 9 0 0 1 0 13"/></svg><span class="tl">So</span></button>
+      <button class="tbtn" id="b-music" data-action="music" aria-pressed="false" aria-label="Música per treballar">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/></svg><span class="tl">Música</span></button>
+      <button class="tbtn" data-action="fs" aria-label="Pantalla completa">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg><span class="tl">Pantalla completa</span></button>
+    </div>
+  </header>
+  <main class="stage" id="stage"></main>
+</div>
+<div id="toasts" aria-live="polite"></div>
+<canvas id="confetti" aria-hidden="true" hidden></canvas>
+
+<script>
+/* ---------- dibuixos (SVG) ---------- */
+const K = {red:"#d8343f", green:"#2e8b57", lgreen:"#46a86f", dgreen:"#1f6b43", gold:"#f2b23a", lgold:"#ffd36b", cream:"#fbf3e2", cream2:"#eedcb8", white:"#ffffff", brown:"#8a5a2b", ink:"#25302c", pink:"#ef7fb0", blue:"#4aa3df"};
+const fig = inner => `<svg viewBox="0 0 400 260" class="fig" aria-hidden="true">${inner}</svg>`;
+const R = (x, y, w, h, f, o = {}) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${o.rx ?? 4}" fill="${f}" stroke="${o.s ?? K.ink}" stroke-width="${o.sw ?? 2.5}"${o.op ? ` opacity="${o.op}"` : ""}/>`;
+const fold = (x1, y1, x2, y2) => `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${K.ink}" stroke-width="3" stroke-dasharray="10 7" stroke-linecap="round"/>`;
+const cut = (x1, y1, x2, y2) => `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="#e0313f" stroke-width="5" stroke-linecap="round"/>`;
+const scis = (x, y, rot = 0, sz = 30) => `<g transform="translate(${x} ${y}) rotate(${rot}) scale(${sz / 30})" fill="none" stroke="#e0313f" stroke-width="3.2" stroke-linecap="round"><circle cx="-11" cy="8" r="6"/><circle cx="-11" cy="-8" r="6"/><line x1="-6" y1="5" x2="17" y2="-7"/><line x1="-6" y1="-5" x2="17" y2="7"/></g>`;
+const lab = (x, y, t, o = {}) => `<text x="${x}" y="${y}" font-size="${o.size || 22}" fill="${o.c || K.ink}" text-anchor="${o.a || "middle"}"${o.w ? ` font-weight="${o.w}"` : ""}>${t}</text>`;
+function arrow(x1, y1, x2, y2, cx, cy, col = K.ink){
+  const qx = cx ?? (x1 + x2) / 2, qy = cy ?? (y1 + y2) / 2;
+  let dx = x2 - qx, dy = y2 - qy; const L = Math.hypot(dx, dy) || 1; dx /= L; dy /= L;
+  const s = 13, ax = x2 - dx * s, ay = y2 - dy * s, px = -dy * s * .55, py = dx * s * .55;
+  return `<path d="M${x1} ${y1} Q${qx} ${qy} ${ax} ${ay}" fill="none" stroke="${col}" stroke-width="3.5" stroke-linecap="round"/><polygon points="${x2},${y2} ${ax + px},${ay + py} ${ax - px},${ay - py}" fill="${col}"/>`;
+}
+function dim(x1, y1, x2, y2, t){
+  const vert = x1 === x2, m = 6;
+  const ends = vert ? `<line x1="${x1 - m}" y1="${y1}" x2="${x1 + m}" y2="${y1}"/><line x1="${x2 - m}" y1="${y2}" x2="${x2 + m}" y2="${y2}"/>` : `<line x1="${x1}" y1="${y1 - m}" x2="${x1}" y2="${y1 + m}"/><line x1="${x2}" y1="${y2 - m}" x2="${x2}" y2="${y2 + m}"/>`;
+  const tx = vert ? x1 + 12 : (x1 + x2) / 2, ty = vert ? (y1 + y2) / 2 + 7 : y1 - 8;
+  return `<g stroke="${K.blue}" stroke-width="2"><line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}"/>${ends}</g>${lab(tx, ty, t, {size:20, c:"#2a78ad", a:vert ? "start" : "middle"})}`;
+}
+function starPts(cx, cy, Ro, Ri, n = 5, sx = 1){
+  const p = [];
+  for (let i = 0; i < n * 2; i++) { const r = i % 2 ? Ri : Ro, a = -Math.PI / 2 + i * Math.PI / n; p.push(`${(cx + Math.cos(a) * r * sx).toFixed(1)},${(cy + Math.sin(a) * r).toFixed(1)}`); }
+  return p.join(" ");
+}
+const star = (cx, cy, Ro, Ri, f, o = {}) => `<polygon points="${starPts(cx, cy, Ro, Ri, 5, o.sx || 1)}" fill="${f}" stroke="${o.s ?? K.ink}" stroke-width="${o.sw ?? 2.5}" stroke-linejoin="round"/>`;
+function treePts(cx, top, s){
+  const o = [[0,0],[45,55],[25,55],[65,105],[40,105],[85,155],[-85,155],[-40,105],[-65,105],[-25,55],[-45,55]];
+  return o.map(([x, y]) => `${(cx + x * s).toFixed(1)},${(top + y * s).toFixed(1)}`).join(" ");
+}
+const tree = (cx, top, s, f, o = {}) => `${o.trunk === false ? "" : R(cx - 9 * s, top + 155 * s, 18 * s, 22 * s, K.brown, {rx:2, sw:2})}<polygon points="${treePts(cx, top, s)}" fill="${f}" stroke="${o.s ?? K.ink}" stroke-width="${o.sw ?? 2.5}" stroke-linejoin="round"/>`;
+function hand(x, y, s, f, rot = 0, o = {}){
+  const st = o.dash ? `fill="none" stroke="${K.ink}" stroke-width="${2.5 / s}" stroke-dasharray="${6 / s} ${5 / s}"` : `fill="${f}" stroke="${K.ink}" stroke-width="${2 / s}"`;
+  return `<g transform="translate(${x} ${y}) rotate(${rot}) scale(${s})" ${st}>
+    <rect x="-21" y="-6" width="42" height="42" rx="12"/><rect x="-21" y="-38" width="9.5" height="40" rx="4.75"/><rect x="-10" y="-46" width="9.5" height="48" rx="4.75"/>
+    <rect x="1" y="-43" width="9.5" height="45" rx="4.75"/><rect x="12" y="-33" width="9" height="36" rx="4.5"/><rect x="17" y="2" width="9.5" height="30" rx="4.75" transform="rotate(-40 22 17)"/></g>`;
+}
+const glue = (x, y) => `<circle cx="${x}" cy="${y}" r="7" fill="#9fd3f5" stroke="#2a78ad" stroke-width="2"/>`;
+
+const D = {
+  foldCard: c => fig(`${R(60, 40, 280, 180, c)}${fold(200, 40, 200, 220)}${arrow(310, 70, 100, 70, 205, -6)}${lab(200, 248, "doblega pel mig")}`),
+  pop2: () => fig(`${R(130, 40, 150, 180, K.red)}<line x1="130" y1="40" x2="130" y2="220" stroke="${K.ink}" stroke-width="7" stroke-linecap="round"/>${lab(100, 30, "plec")}
+    ${cut(130, 100, 180, 100)}${cut(130, 160, 180, 160)}${dim(130, 80, 180, 80, "3 cm")}${dim(205, 100, 205, 160, "4 cm")}${scis(300, 130, 180, 34)}`),
+  pop3: () => fig(`<line x1="110" y1="25" x2="110" y2="215" stroke="${K.red}" stroke-width="12" stroke-linecap="round"/><line x1="110" y1="215" x2="340" y2="215" stroke="${K.red}" stroke-width="12" stroke-linecap="round"/>
+    <polyline points="110,150 175,150 175,215" fill="none" stroke="${K.gold}" stroke-width="12" stroke-linejoin="round"/>${arrow(255, 95, 182, 146, 250, 140)}${lab(262, 88, "esglaó", {a:"start"})}${lab(340, 40, "vista de costat", {a:"end", size:18, c:"#5b6a64"})}`),
+  pop4: () => fig(`${R(70, 25, 260, 210, K.green)}${tree(200, 35, 1.05, K.lgreen, {trunk:false, s:"#e0313f", sw:4})}${scis(318, 205, -30)}`),
+  scene: (extra = "") => `${R(80, 25, 240, 130, K.cream, {rx:2})}<polygon points="80,155 320,155 372,242 28,242" fill="${K.cream2}" stroke="${K.ink}" stroke-width="2.5" stroke-linejoin="round"/>
+    <polygon points="160,168 240,168 232,152 168,152" fill="#e2cb9c" stroke="${K.ink}" stroke-width="2"/>${R(160, 168, 80, 44, "#e7d3a8", {rx:1, sw:2})}${extra}`,
+  pop5: () => fig(`${D.scene(`${tree(200, 92, .72, K.green, {trunk:false})}`)}${arrow(330, 205, 246, 196, 300, 230)}${lab(334, 196, "cola", {a:"start"})}`),
+  pop6: () => fig(`${R(44, 10, 312, 244, K.red, {rx:8})}${D.scene(`${tree(200, 92, .72, K.green, {trunk:false})}<circle cx="182" cy="140" r="5" fill="${K.gold}"/><circle cx="215" cy="165" r="5" fill="${K.red}"/><circle cx="196" cy="186" r="5" fill="${K.gold}"/>${star(200, 92, 13, 5.5, K.gold, {sw:2})}`)}${lab(200, 62, "Bon Nadal!", {size:28, c:K.red})}`),
+
+  acc2: () => fig(`${R(60, 30, 280, 200, K.green)}<rect x="61" y="31" width="278" height="44" fill="#fff" opacity=".18"/>${cut(60, 75, 340, 75)}${dim(60, 18, 340, 18, "20 cm")}${dim(352, 30, 352, 75, "3 cm")}${scis(330, 95, 0, 26)}`),
+  acc3: () => { let p = []; for (let i = 0; i <= 12; i++) p.push(`${50 + i * 25},${i % 2 ? 70 : 185}`);
+    return fig(`<polyline points="${p.join(" ")}" fill="none" stroke="${K.green}" stroke-width="13" stroke-linejoin="round" stroke-linecap="round"/>${dim(50, 222, 75, 222, "1,5 cm")}${lab(250, 245, "endavant i endarrere", {size:20, c:"#5b6a64"})}`); },
+  fan: () => { let p = []; for (let k = 0; k <= 10; k++) p.push(k % 2 ? `${200 + (k - 5) * 1.6},${58}` : `${120 + k * 16},${200}`);
+    return `<polyline points="${p.join(" ")}" fill="${K.lgreen}" fill-opacity=".35" stroke="${K.green}" stroke-width="7" stroke-linejoin="round"/>`; },
+  acc4: () => fig(`${R(90, 20, 220, 222, K.cream)}${D.fan()}${glue(200, 52)}${glue(120, 204)}${glue(280, 204)}${arrow(330, 50, 212, 54, 280, 30)}${lab(334, 56, "junt", {a:"start"})}${arrow(338, 222, 290, 208, 320, 222)}${lab(342, 236, "obert", {a:"start", size:20})}`),
+  acc5: () => fig(`${R(90, 20, 220, 222, K.cream)}${D.fan()}${R(191, 203, 18, 24, K.brown, {rx:2, sw:2})}${star(200, 46, 20, 8.5, K.gold)}
+    <circle cx="170" cy="160" r="6" fill="${K.red}"/><circle cx="228" cy="130" r="6" fill="${K.gold}"/><circle cx="212" cy="178" r="6" fill="${K.red}"/><circle cx="188" cy="112" r="6" fill="${K.pink}"/>`),
+
+  st1: () => fig(`${R(70, 22, 260, 216, K.gold)}${star(200, 132, 92, 38, K.lgold, {s:"#e0313f", sw:4})}${scis(312, 214, -30)}`),
+  st2: () => fig(`${star(115, 128, 78, 32, K.lgold)}${star(285, 128, 78, 32, K.lgold)}${lab(115, 240, "plantilla")}${lab(285, 240, "còpia")}${lab(200, 138, "×2", {size:30, w:700})}`),
+  st3: () => fig(`${star(115, 128, 78, 32, K.lgold)}${star(285, 128, 78, 32, K.lgold)}${cut(115, 52, 115, 128)}${cut(285, 160, 285, 128)}${arrow(60, 40, 108, 70, 70, 70, "#e0313f")}${arrow(340, 240, 292, 160, 340, 190, "#e0313f")}${lab(115, 240, "de dalt al centre", {size:19})}${lab(285, 240, "de baix al centre", {size:19})}`),
+  st4: () => fig(`<line x1="200" y1="0" x2="200" y2="36" stroke="${K.ink}" stroke-width="2.5"/>${star(200, 132, 96, 40, K.lgold)}${star(200, 132, 96, 40, "#e0a52a", {sx:.17})}<circle cx="200" cy="44" r="4.5" fill="#fff" stroke="${K.ink}" stroke-width="2"/>`),
+
+  ch1: () => fig(`${[K.red, K.green, K.cream, K.gold].map((c, i) => R(60, 38 + i * 50, 280, 32, c, {rx:3})).join("")}${dim(60, 24, 340, 24, "20 cm")}${dim(352, 38, 352, 70, "2 cm")}`),
+  ch2: () => fig(`${R(30, 105, 340, 48, K.gold, {rx:3})}${lab(200, 138, "Que l'any que ve riguem molt!", {size:26})}<g transform="rotate(35 330 70)"><rect x="310" y="20" width="16" height="90" fill="${K.gold}" stroke="${K.ink}" stroke-width="2"/><polygon points="310,110 326,110 318,128" fill="${K.cream}" stroke="${K.ink}" stroke-width="2"/></g>`),
+  ch3: () => fig(`<ellipse cx="200" cy="135" rx="100" ry="62" fill="none" stroke="${K.ink}" stroke-width="26"/><ellipse cx="200" cy="135" rx="100" ry="62" fill="none" stroke="${K.red}" stroke-width="21"/>${glue(200, 73)}${arrow(290, 30, 210, 66, 260, 40)}${lab(296, 30, "cola", {a:"start"})}`),
+  chain: (y, s = 1) => { const cols = [K.red, K.green, K.cream, K.gold]; let out = "";
+    for (let i = 0; i < 8; i++) { const x = 52 + i * 42 * s * 1.05, h = i % 2 === 0;
+      out += `<ellipse cx="${x}" cy="${y}" rx="${(h ? 32 : 9) * s}" ry="${(h ? 22 : 30) * s}" fill="none" stroke="${K.ink}" stroke-width="${12 * s}"/><ellipse cx="${x}" cy="${y}" rx="${(h ? 32 : 9) * s}" ry="${(h ? 22 : 30) * s}" fill="none" stroke="${cols[i % 4]}" stroke-width="${8 * s}"/>`; }
+    return out; },
+  ch4: () => fig(`${D.chain(130)}${arrow(80, 215, 130, 175, 90, 180)}${lab(150, 232, "passa la tira per dins", {size:20})}`),
+  ch5: () => { let ticks = ""; for (let i = 0; i <= 17; i++) ticks += `<line x1="${30 + i * 20}" y1="178" x2="${30 + i * 20}" y2="${i % 5 === 0 ? 198 : 190}" stroke="${K.ink}" stroke-width="2"/>`;
+    return fig(`${D.chain(100)}${R(28, 170, 344, 50, "#f4e7c5", {rx:4})}${ticks}${lab(200, 214, "12,4 metres!", {size:22, w:700})}`); },
+
+  wr1: () => fig(`${R(70, 22, 260, 216, K.green)}${hand(200, 140, 1.9, "none", 0, {dash:true})}<g transform="rotate(30 300 60)"><rect x="292" y="10" width="14" height="90" fill="${K.gold}" stroke="${K.ink}" stroke-width="2"/><polygon points="292,100 306,100 299,116" fill="${K.cream}" stroke="${K.ink}" stroke-width="2"/></g>`),
+  wr2: () => fig(`${hand(200, 140, 2, K.green)}${lab(203, 185, "Laia", {size:34, c:"#fff"})}${scis(300, 200, -30)}`),
+  wr3: () => fig(`${R(70, 12, 260, 236, K.cream2)}<circle cx="200" cy="130" r="104" fill="none" stroke="#e0313f" stroke-width="4"/><circle cx="200" cy="130" r="58" fill="none" stroke="#e0313f" stroke-width="4"/>${lab(200, 76, "plat gran", {size:19})}${lab(200, 136, "got", {size:19})}${scis(300, 52, 40, 26)}`),
+  wreath: () => { let h = `<circle cx="200" cy="130" r="72" fill="none" stroke="#cdb88c" stroke-width="34"/>`;
+    for (let i = 0; i < 12; i++) { const a = i * 30, rad = a * Math.PI / 180, x = 200 + Math.sin(rad) * 64, y = 130 - Math.cos(rad) * 64; h += hand(x.toFixed(1), y.toFixed(1), .72, i % 2 ? K.green : K.dgreen, a); }
+    return h; },
+  wr4: () => fig(D.wreath()),
+  wr5: () => fig(`${D.wreath()}<polygon points="200,212 168,196 168,230" fill="${K.red}" stroke="${K.ink}" stroke-width="2"/><polygon points="200,212 232,196 232,230" fill="${K.red}" stroke="${K.ink}" stroke-width="2"/><circle cx="200" cy="212" r="8" fill="${K.red}" stroke="${K.ink}" stroke-width="2"/>
+    <circle cx="140" cy="80" r="8" fill="${K.red}" stroke="${K.ink}" stroke-width="2"/><circle cx="262" cy="84" r="8" fill="${K.gold}" stroke="${K.ink}" stroke-width="2"/><circle cx="132" cy="176" r="8" fill="${K.gold}" stroke="${K.ink}" stroke-width="2"/><circle cx="270" cy="172" r="8" fill="${K.red}" stroke="${K.ink}" stroke-width="2"/>`)
+};
+
+/* ---------- contingut ---------- */
+const BASIC = ["Tisores", "Cola de barra", "Llapis i regle", "Retoladors"];
+const PROJECTS = [
+  {name:"Postal pop-up", sub:"Un avet que s'aixeca quan obres la postal.", lv:2, time:30, tags:["Postal"],
+   material:["2 cartolines: una per fora i una de color per dins", "Un tros de cartolina verda", ...BASIC], final:"pop6",
+   steps:[
+     {t:"Doblega la cartolina", d:"Talla la cartolina per la meitat (mida A5) i doblega-la pel mig.", tip:"Passa l'ungla o el regle pel plec perquè quedi ben marcat.", f:() => D.foldCard(K.red)},
+     {t:"Dos talls al plec", d:"Amb la postal tancada, fes dos talls paral·lels que surtin del plec: de 3 cm de llarg i separats 4 cm.", tip:"Els dos talls han de ser iguals i ben rectes.", f:"pop2"},
+     {t:"Fes l'esglaó", d:"Obre la postal, empeny la tira cap a dins i torna-la a tancar fort. En obrir-la, apareixerà un esglaó.", tip:"Si fas dos parells de talls, tindràs dos esglaons per a dues figures.", f:"pop3"},
+     {t:"Retalla l'avet", d:"En una cartolina verda, dibuixa un avet que càpiga dins la postal tancada i retalla'l.", tip:"També hi pot anar un ninot de neu, una estrella o el tió.", f:"pop4"},
+     {t:"Enganxa'l a l'esglaó", d:"Posa cola a la cara de davant de l'esglaó i enganxa-hi l'avet.", tip:"Tanca la postal per comprovar que l'avet no sobresurt.", f:"pop5"},
+     {t:"Tapa i decora", d:"Enganxa una altra cartolina per fora per tapar els forats. Escriu el missatge i decora-la.", tip:"Escriu el missatge a dalt, on l'avet no el tapa.", f:"pop6"}]},
+  {name:"Avet en acordió", sub:"Una tira plegada que fa un avet en 3D.", lv:1, time:20, tags:["Postal"],
+   material:["1 cartolina per a la postal", "1 tira de cartolina verda", "Un tros de cartolina groga i marró", ...BASIC], final:"acc5",
+   steps:[
+     {t:"Prepara la postal", d:"Doblega una cartolina per la meitat. Aquesta serà la postal.", tip:"Una cartolina A4 dona per a dues postals.", f:() => D.foldCard(K.cream)},
+     {t:"Retalla una tira verda", d:"Retalla una tira de cartolina verda de 3 cm d'ample i uns 20 cm de llarg.", tip:"Amb el regle, la tira quedarà recta i l'avet, més bonic.", f:"acc2"},
+     {t:"Plega en acordió", d:"Plega la tira endavant i endarrere, en ziga-zaga, amb plecs d'1,5 cm.", tip:"Marca bé cada plec amb l'ungla.", f:"acc3"},
+     {t:"Dona-li forma d'avet", d:"Enganxa la tira a la postal amb tots els plecs junts a dalt i oberts en ventall a baix.", tip:"Posa cola només a dalt i als extrems de baix, i aguanta uns segons.", f:"acc4"},
+     {t:"Tronc, estrella i missatge", d:"Afegeix un tronc marró i una estrella groga, i escriu el missatge.", tip:"Unes boles fetes amb cercles de cartolina hi queden molt bé.", f:"acc5"}]},
+  {name:"Estrella 3D", sub:"Dues figures que encaixen. Sense cola!", lv:1, time:15, tags:["Decoració", "Sense cola"],
+   material:["Cartolina groga, daurada o blanca", "Tisores", "Llapis", "Fil o cordill per penjar-la"], final:"st4",
+   steps:[
+     {t:"Dibuixa i retalla", d:"Dibuixa una estrella d'uns 12 cm i retalla-la. Et servirà de plantilla.", tip:"També funciona amb un avet, una bola o un floc de neu.", f:"st1"},
+     {t:"Fes-ne una còpia", d:"Ressegueix la plantilla sobre la cartolina i retalla una segona estrella igual.", tip:"Si les decores ara, abans d'encaixar-les, és molt més fàcil.", f:"st2"},
+     {t:"Dos talls fins al centre", d:"A la primera, fes un tall des de la punta de dalt fins al centre. A la segona, des de baix fins al centre.", tip:"El tall ha de tenir l'amplada del gruix de la cartolina.", f:"st3"},
+     {t:"Encaixa-les i penja-la", d:"Encaixa una estrella dins l'altra pels talls. Fes un forat a dalt i passa-hi el fil.", tip:"Feu-ne moltes i pengeu-les de les finestres de l'aula.", f:"st4"}]},
+  {name:"Cadena de desitjos", sub:"Una garlanda per a tota la classe, amb un desig a cada anella.", lv:0, time:20, tags:["Decoració", "Col·lectiva"],
+   material:["Cartolines de colors", "Tisores i regle", "Cola de barra o grapadora", "Retoladors"], final:"ch5",
+   steps:[
+     {t:"Retalla tires", d:"Retalla tires de 2 cm d'ample i 20 cm de llarg, de colors diferents.", tip:"Cada alumne en pot fer cinc o sis.", f:"ch1"},
+     {t:"Escriu un desig", d:"A cada tira, escriu un desig per a l'any que ve: per a tu, per a la classe o per al món.", tip:"Escriu-lo per la cara de fora, perquè es pugui llegir.", f:"ch2"},
+     {t:"Fes la primera anella", d:"Tanca la tira en forma d'anella i enganxa'n els extrems.", f:"ch3"},
+     {t:"Encadena-les", d:"Passa la tira següent per dins de l'anella anterior i tanca-la. Alterna els colors.", tip:"Treballeu per equips i ajunteu totes les cadenes al final.", f:"ch4"},
+     {t:"Mesureu-la!", d:"Ajunteu les cadenes de tota la classe i mesureu-la. Qui farà la cadena més llarga de l'institut?", tip:"Pengeu-la al passadís perquè tothom pugui llegir els desitjos.", f:"ch5"}]},
+  {name:"Corona de mans", sub:"Cada alumne hi posa la seva mà. Per a la porta de l'aula.", lv:1, time:25, tags:["Decoració", "Col·lectiva"],
+   material:["Cartolina verda (millor si n'hi ha de dos tons)", "Un tros de cartolina o cartró per a la base", "Cartolina vermella i groga", ...BASIC], final:"wr5",
+   steps:[
+     {t:"Ressegueix la mà", d:"Cada alumne ressegueix la seva mà sobre la cartolina verda amb el llapis.", tip:"Amb els dits una mica oberts queda millor.", f:"wr1"},
+     {t:"Retalla-la i signa", d:"Retalla la mà i escriu-hi el teu nom o un desig.", f:"wr2"},
+     {t:"Fes la base", d:"En una cartolina, ressegueix un plat gran i, a dins, un got. Retalla l'anella que queda entre els dos cercles.", tip:"Si la cartolina és fina, enganxa-la sobre un cartró perquè aguanti.", f:"wr3"},
+     {t:"Enganxa les mans", d:"Enganxa les mans al voltant de l'anella, amb els dits cap enfora i una mica superposades.", tip:"Alterna els dos tons de verd si en teniu.", f:"wr4"},
+     {t:"Llaç i boles", d:"Afegeix un llaç vermell a baix i boles fetes amb cercles de cartolina. Pengeu-la a la porta de l'aula!", f:"wr5"}]}
+];
+const LEVELS = ["Molt fàcil", "Fàcil", "Mitjana"];
+const MSGS = [
+  "Bon Nadal i que l'any que ve et porti tot el que desitges!",
+  "Que aquestes festes estiguin plenes de bons moments.",
+  "Gràcies per fer que l'institut sigui un lloc millor cada dia.",
+  "Bones festes! Descansa, menja torró i torna amb ganes.",
+  "Que el tió et cagui molts regals… i pocs exàmens!",
+  "Molts somriures per a l'any nou!",
+  "Et desitjo unes festes tranquil·les i un any ple d'aventures.",
+  "Bon Nadal de part de tota la classe!",
+  "Gràcies per ser-hi sempre. Bones festes!",
+  "Que l'any nou et porti salut, amics i bones notícies.",
+  "Per a algú que ho fa tot més fàcil: bon Nadal!",
+  "Que la llum d'aquestes festes t'acompanyi tot l'any."
+];
+const LANGS = [
+  ["Català", "Bon Nadal"], ["Castellà", "Feliz Navidad"], ["Anglès", "Merry Christmas"], ["Francès", "Joyeux Noël"],
+  ["Italià", "Buon Natale"], ["Alemany", "Frohe Weihnachten"], ["Portuguès", "Feliz Natal"], ["Gallec", "Bo Nadal"],
+  ["Basc", "Eguberri on"], ["Aranès", "Bon Nadau"], ["Romanès", "Crăciun fericit"], ["Polonès", "Wesołych Świąt"],
+  ["Ucraïnès", "Веселого Різдва"], ["Rus", "С Рождеством"], ["Grec", "Καλά Χριστούγεννα"], ["Neerlandès", "Vrolijk kerstfeest"],
+  ["Suec", "God jul"], ["Àrab", "عيد ميلاد مجيد"], ["Xinès", "圣诞快乐"], ["Japonès", "メリークリスマス"]
+];
+
+/* ---------- estat ---------- */
+const $ = s => document.querySelector(s);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const KEY = "taller-cartolina-v1";
+let S = {screen:"cover", p:0, step:0, msg:0};
+try { const o = JSON.parse(localStorage.getItem(KEY) || "null"); if (o && typeof o.p === "number") S = Object.assign(S, o); } catch(e) {}
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch(e) {} };
+let anim = true;
+
+/* ---------- so ---------- */
+const Snd = {
+  ctx:null, out:null, mus:null, noise:null, on:true, music:false, mTimer:null,
+  init(){
+    if (this.ctx) { if (this.ctx.state === "suspended") this.ctx.resume(); return; }
+    const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
+    try { this.ctx = new AC(); } catch(e) { return; }
+    this.out = this.ctx.createGain(); this.out.gain.value = this.on ? .7 : 0; this.out.connect(this.ctx.destination);
+    const len = this.ctx.sampleRate, buf = this.ctx.createBuffer(1, len, len), d = buf.getChannelData(0);
+    for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
+    this.noise = buf;
+  },
+  ok(){ return !!this.ctx && this.on; },
+  setOn(v){ this.on = v; if (this.out) this.out.gain.setTargetAtTime(v ? .7 : 0, this.ctx.currentTime, .03); },
+  tone(f, t, dur, o = {}){
+    const c = this.ctx, osc = c.createOscillator(), g = c.createGain();
+    osc.type = o.type || "triangle"; osc.frequency.setValueAtTime(f, t);
+    g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(o.vol ?? .2, t + (o.a || .01)); g.gain.exponentialRampToValueAtTime(.0001, t + dur);
+    osc.connect(g); g.connect(o.dest || this.out); osc.start(t); osc.stop(t + dur + .05);
+  },
+  hiss(t, dur, o = {}){
+    const c = this.ctx, src = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain();
+    src.buffer = this.noise; f.type = o.ft || "highpass"; f.frequency.value = o.f || 6000; if (o.q) f.Q.value = o.q;
+    g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(o.vol ?? .2, t + (o.a || .005)); g.gain.exponentialRampToValueAtTime(.0001, t + dur);
+    src.connect(f); f.connect(g); g.connect(o.dest || this.out); src.start(t, Math.random() * .5); src.stop(t + dur + .05);
+  },
+  bell(t, vol = .12){ this.hiss(t, .12, {f:7000, vol}); [2793, 3520, 4186].forEach((f, k) => this.tone(f, t, .25, {type:"sine", vol:vol * .35 / (k + 1)})); },
+  page(){ if (!this.ok()) return; const t = this.ctx.currentTime; this.hiss(t, .22, {ft:"bandpass", f:1800, q:.6, vol:.18, a:.06}); this.tone(880, t + .05, .25, {type:"sine", vol:.06}); },
+  chime(){ if (!this.ok()) return; const t = this.ctx.currentTime; [659.25, 783.99, 987.77].forEach((f, i) => this.tone(f, t + i * .14, .9, {type:"sine", vol:.14})); },
+  jingle(){ if (!this.ok()) return; const t = this.ctx.currentTime + .02; [0,.12,.24,.48,.6,.72,.96].forEach(d => this.bell(t + d)); },
+  ding(){ if (!this.ok()) return; const t = this.ctx.currentTime; [0, .5, 1].forEach(d => { this.tone(1046.5, t + d, 1.2, {type:"sine", vol:.18}); this.tone(1568, t + d, .8, {type:"sine", vol:.06}); }); },
+  pop(){ if (!this.ok()) return; this.tone(600, this.ctx.currentTime, .15, {type:"sine", vol:.15}); },
+  fanfare(){ if (!this.ok()) return; const t = this.ctx.currentTime + .05;
+    [[392,0,.15],[523.25,.16,.15],[659.25,.32,.15],[783.99,.48,.8]].forEach(([f,d,l]) => { this.tone(f, t + d, l + .1, {type:"sawtooth", vol:.07}); this.tone(f / 2, t + d, l + .1, {vol:.1}); });
+    [0,.2,.4,.6].forEach(d => this.bell(t + .6 + d)); },
+  /* Santa nit / Silent Night (Gruber, 1818, domini públic), suau, en 6/8 */
+  MEL:[["G4",1.5],["A4",.5],["G4",1],["E4",3],["G4",1.5],["A4",.5],["G4",1],["E4",3],["D5",2],["D5",1],["B4",3],["C5",2],["C5",1],["G4",3],
+       ["A4",2],["A4",1],["C5",1.5],["B4",.5],["A4",1],["G4",1.5],["A4",.5],["G4",1],["E4",3],["A4",2],["A4",1],["C5",1.5],["B4",.5],["A4",1],["G4",1.5],["A4",.5],["G4",1],["E4",3],
+       ["D5",2],["D5",1],["F5",1.5],["D5",.5],["B4",1],["C5",3],["E5",3],["C5",1],["G4",1],["E4",1],["G4",1.5],["F4",.5],["D4",1],["C4",6]],
+  BASS:["C","C","G","C","F","C","F","C","G","C","G","C"],
+  startMusic(){ if (!this.ctx) return; this.stopMusic(); this.mus = this.ctx.createGain(); this.mus.gain.value = .55; this.mus.connect(this.out); this.loop(); },
+  loop(){
+    if (!this.mus) return;
+    const c = this.ctx, q = .3, N = {C4:261.63,D4:293.66,E4:329.63,F4:349.23,G4:392,A4:440,B4:493.88,C5:523.25,D5:587.33,E5:659.25,F5:698.46}, B = {C:130.81,F:174.61,G:98};
+    let t = c.currentTime + .1; const t0 = t;
+    for (const [n, b] of this.MEL) { this.tone(N[n], t, Math.max(.2, b * q * 1.1), {type:"sine", vol:.11, dest:this.mus, a:.04}); t += b * q; }
+    this.BASS.forEach((n, k) => { const bt = t0 + k * 6 * q;
+      this.tone(B[n], bt, q * 2.8, {type:"sine", vol:.12, dest:this.mus, a:.05}); this.tone(B[n] * 1.5, bt + 3 * q, q * 2.6, {type:"sine", vol:.06, dest:this.mus, a:.05}); });
+    this.mTimer = setTimeout(() => this.loop(), (t - c.currentTime + 1.2) * 1000);
+  },
+  stopMusic(){ clearTimeout(this.mTimer); if (this.mus) { const g = this.mus; this.mus = null; try { g.gain.setTargetAtTime(.0001, this.ctx.currentTime, .1); } catch(e) {} setTimeout(() => g.disconnect(), 600); } }
+};
+
+/* ---------- temps de taller ---------- */
+const TT = {left:20 * 60, running:false, last:0, iv:null, warned:false};
+function ttFmt(s){ s = Math.max(0, Math.ceil(s)); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`; }
+function ttPaint(){ $("#tv").textContent = ttFmt(TT.left); $("#ttbtn").textContent = TT.running ? "❚❚" : "▶"; $("#ttimer").classList.toggle("low", TT.left <= 300 && TT.left > 0); }
+function ttSet(min){ if (TT.running) return; TT.left = min * 60; TT.warned = false; ttPaint(); }
+function ttToggle(){
+  if (TT.running) { TT.running = false; clearInterval(TT.iv); }
+  else { if (TT.left <= 0) TT.left = 5 * 60; TT.running = true; TT.last = performance.now(); TT.iv = setInterval(ttTick, 250); }
+  ttPaint();
+}
+function ttTick(){
+  const now = performance.now(); TT.left -= (now - TT.last) / 1000; TT.last = now;
+  if (!TT.warned && TT.left <= 300 && TT.left > 0) { TT.warned = true; toast("Queden 5 minuts. Aneu acabant!"); Snd.chime(); }
+  if (TT.left <= 0) { TT.left = 0; TT.running = false; clearInterval(TT.iv); toast("Temps! Recolliu les tisores i la cola.", true); Snd.ding(); }
+  ttPaint();
+}
+function toast(t, red){
+  const el = document.createElement("div"); el.className = "toast" + (red ? " red" : ""); el.textContent = t;
+  $("#toasts").appendChild(el); setTimeout(() => el.remove(), 4200);
+}
+
+/* ---------- vistes ---------- */
+const figOf = f => typeof f === "function" ? f() : D[f]();
+const chipsOf = p => `<div class="chips"><span class="chip lv${p.lv + 1}">${LEVELS[p.lv]}</span><span class="chip">${p.time} min</span>${p.tags.map(t => `<span class="chip tag">${t}</span>`).join("")}</div>`;
+function legend(){
+  return `<div class="legend" aria-label="Llegenda dels dibuixos">
+    <span><svg viewBox="0 0 60 20" aria-hidden="true"><line x1="2" y1="10" x2="58" y2="10" stroke="#f6faf7" stroke-width="3" stroke-dasharray="9 6"/></svg>doblega</span>
+    <span><svg viewBox="0 0 60 20" aria-hidden="true"><line x1="2" y1="10" x2="58" y2="10" stroke="#ff5a66" stroke-width="5" stroke-linecap="round"/></svg>retalla</span>
+    <span><svg viewBox="0 0 60 20" aria-hidden="true"><circle cx="30" cy="10" r="7" fill="#9fd3f5" stroke="#2a78ad" stroke-width="2"/></svg>cola</span>
+    <span><svg viewBox="0 0 60 20" aria-hidden="true"><line x1="2" y1="10" x2="58" y2="10" stroke="#7cc4f0" stroke-width="2"/><line x1="2" y1="4" x2="2" y2="16" stroke="#7cc4f0" stroke-width="2"/><line x1="58" y1="4" x2="58" y2="16" stroke="#7cc4f0" stroke-width="2"/></svg>mida</span>
+  </div>`;
+}
+function vCover(){
+  return `<div class="cover">
+    <div class="cover-head">
+      <div style="display:grid; gap:1.4vmin">
+        <p class="eyebrow">Jornada nadalenca · Postals i decoració</p>
+        <h1 class="h1">Taller de <em>cartolina</em></h1>
+        <p class="say">Cinc manualitats fàcils, pas a pas. Només calen cartolines, tisores, cola i retoladors.</p>
+      </div>
+      <div class="extras">
+        <button class="btn gold small" data-action="msgs">Missatges per a les postals</button>
+        <button class="btn ghost small" data-action="langs">Bon Nadal en 20 llengües</button>
+      </div>
+    </div>
+    <div class="proj-grid">${PROJECTS.map((p, i) => `<button class="proj" data-action="open" data-i="${i}">${figOf(p.final)}<b>${p.name}</b><span class="sub">${p.sub}</span>${chipsOf(p)}</button>`).join("")}</div>
+    ${legend()}
+  </div>`;
+}
+function vIntro(){
+  const p = PROJECTS[S.p];
+  return `<div class="step-wrap">
+    <div class="fitxa${anim ? " anim" : ""}">${figOf(p.final)}</div>
+    <div class="txt">
+      <p class="eyebrow">Què farem</p>
+      <h2 class="h2">${p.name}</h2>
+      <p class="d" style="color:var(--dim)">${p.sub}</p>
+      ${chipsOf(p)}
+      <ul class="mat-list" aria-label="Material">${p.material.map(m => `<li>${m}</li>`).join("")}</ul>
+      <div class="controls"><button class="btn red" data-action="go" data-primary>Comencem <kbd>Enter</kbd></button><button class="btn ghost small" data-action="home">Tria'n un altre</button></div>
+    </div></div>`;
+}
+function vStep(){
+  const p = PROJECTS[S.p], st = p.steps[S.step], n = p.steps.length, last = S.step === n - 1;
+  return `<div class="step-wrap">
+    <div class="fitxa${anim ? " anim" : ""}"><span class="stepno" aria-hidden="true">${S.step + 1}</span>${figOf(st.f)}</div>
+    <div class="txt">
+      <p class="eyebrow">${p.name} · pas ${S.step + 1} de ${n}</p>
+      <h2 class="h2">${st.t}</h2>
+      <p class="d">${st.d}</p>
+      ${st.tip ? `<div class="tip"><b>Truc</b><span>${st.tip}</span></div>` : ""}
+      <div class="dots" role="group" aria-label="Passos">${p.steps.map((_, k) => `<button class="${k === S.step ? "on" : k < S.step ? "done" : ""}" data-action="jump" data-k="${k}" aria-label="Pas ${k + 1}"${k === S.step ? ' aria-current="step"' : ""}></button>`).join("")}</div>
+      <div class="controls">
+        <button class="btn ghost" data-action="prev">← Enrere</button>
+        <button class="btn ${last ? "gold" : "red"}" data-action="next" data-primary>${last ? "Acabat!" : "Següent pas"} <kbd>→</kbd></button>
+      </div>
+      ${legend()}
+    </div></div>`;
+}
+function vDone(){
+  const p = PROJECTS[S.p];
+  return `<div class="done">
+    <div class="fitxa anim">${figOf(p.final)}</div>
+    <div class="txt">
+      <p class="eyebrow">${p.name}</p>
+      <h2 class="h1">Ben fet!</h2>
+      <ul class="ideas">
+        <li>Feu una foto de totes les feines juntes al photocall.</li>
+        <li>Exposeu-les al passadís o a la porta de l'aula.</li>
+        ${p.tags.includes("Postal") ? "<li>Regaleu les postals al personal de consergeria i neteja, a una residència d'avis o a una escola del poble.</li>" : "<li>Feu-ne més i decoreu també la biblioteca o el vestíbul.</li>"}
+      </ul>
+      <div class="controls">
+        <button class="btn red" data-action="home" data-primary>Un altre projecte <kbd>Enter</kbd></button>
+        ${p.tags.includes("Postal") ? `<button class="btn gold small" data-action="msgs">Idees de missatges</button>` : ""}
+        <button class="btn ghost small" data-action="restart">Torna a començar</button>
+      </div>
+    </div></div>`;
+}
+function vMsgs(){
+  return `<div class="msg-wrap">
+    <p class="eyebrow">Què hi escric?</p>
+    <div class="postal${anim ? " pop" : ""}"><p>${esc(MSGS[S.msg % MSGS.length])}</p></div>
+    <div class="controls" style="justify-content:center">
+      <button class="btn red" data-action="msg-next" data-primary>Un altre missatge <kbd>Enter</kbd></button>
+      <button class="btn ghost small" data-action="langs">Bon Nadal en 20 llengües</button>
+      <button class="btn ghost small" data-action="home">Tornar als projectes</button>
+    </div>
+    <p class="say" style="font-size:clamp(.95rem,2.2vmin,1.3rem)">Si la postal és per a algú que no celebra el Nadal, «Bones festes» i «Feliç any nou» són perfectes.</p>
+  </div>`;
+}
+function vLangs(){
+  return `<div class="msg-wrap">
+    <div><p class="eyebrow">Per decorar les postals</p><h2 class="h2">Bon Nadal en 20 llengües</h2></div>
+    <div class="lang-grid">${LANGS.map(([l, t]) => `<div class="lang"><b dir="auto" lang="">${t}</b><span>${l}</span></div>`).join("")}</div>
+    <p class="say" style="font-size:clamp(.95rem,2.2vmin,1.3rem)">Hi ha algú a la classe que en parli una altra? Que l'escrigui a la pissarra!</p>
+    <div class="controls" style="justify-content:center"><button class="btn red" data-action="home" data-primary>Tornar als projectes <kbd>Enter</kbd></button><button class="btn ghost small" data-action="msgs">Missatges</button></div>
+  </div>`;
+}
+function label(){
+  if (S.screen === "intro" || S.screen === "step" || S.screen === "done") return PROJECTS[S.p].name;
+  return {msgs:"Missatges", langs:"Llengües"}[S.screen] || "Inici";
+}
+function render(){
+  const v = {cover:vCover, intro:vIntro, step:vStep, done:vDone, msgs:vMsgs, langs:vLangs}[S.screen] || vCover;
+  $("#stage").innerHTML = `<div class="screen">${v()}</div>`;
+  $("#stage").scrollTop = 0;
+  $("#rchip").textContent = label();
+  anim = true; save();
+}
+
+/* ---------- accions ---------- */
+function act(a, d){
+  switch (a) {
+    case "sound": Snd.setOn(!Snd.on); $("#b-sound").setAttribute("aria-pressed", Snd.on); break;
+    case "music": Snd.music = !Snd.music; Snd.music ? Snd.startMusic() : Snd.stopMusic(); $("#b-music").setAttribute("aria-pressed", Snd.music); break;
+    case "fs": toggleFS(); break;
+    case "tt-toggle": ttToggle(); Snd.pop(); break;
+    case "tt-plus": TT.left += 300; if (TT.left > 300) TT.warned = false; ttPaint(); break;
+    case "home": S.screen = "cover"; render(); break;
+    case "open": S.p = +d.i; S.step = 0; S.screen = "intro"; ttSet(PROJECTS[S.p].time); Snd.page(); render(); break;
+    case "go": S.step = 0; S.screen = "step"; Snd.jingle(); if (!TT.running) ttToggle(); render(); break;
+    case "next": {
+      const n = PROJECTS[S.p].steps.length;
+      if (S.step < n - 1) { S.step++; Snd.page(); render(); }
+      else { S.screen = "done"; render(); Snd.fanfare(); confetti(); }
+      break;
+    }
+    case "prev": if (S.step > 0) { S.step--; Snd.page(); render(); } else { S.screen = "intro"; render(); } break;
+    case "jump": S.step = +d.k; Snd.page(); render(); break;
+    case "restart": S.step = 0; S.screen = "step"; render(); break;
+    case "msgs": S.screen = "msgs"; render(); break;
+    case "msg-next": S.msg = (S.msg + 1 + Math.floor(Math.random() * (MSGS.length - 1))) % MSGS.length; Snd.pop(); render(); break;
+    case "langs": S.screen = "langs"; render(); break;
+  }
+}
+function toggleFS(){
+  try {
+    if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+    else if (document.documentElement.requestFullscreen) document.documentElement.requestFullscreen().catch(() => {});
+  } catch(e) {}
+}
+document.addEventListener("click", e => { const b = e.target.closest("[data-action]"); if (!b) return; Snd.init(); act(b.dataset.action, b.dataset); });
+document.addEventListener("keydown", e => {
+  if (e.altKey || e.ctrlKey || e.metaKey || e.repeat) return;
+  Snd.init();
+  const k = e.key;
+  if (k === "f" || k === "F") { toggleFS(); return; }
+  if (k === "m" || k === "M") { act("sound"); return; }
+  if (k === " ") { e.preventDefault(); act("tt-toggle"); return; }
+  if (k === "Escape") { act("home"); return; }
+  if (S.screen === "step" && k === "ArrowRight") { act("next"); return; }
+  if (S.screen === "step" && k === "ArrowLeft") { act("prev"); return; }
+  if (k === "Enter") { const el = document.querySelector("[data-primary]"); if (el) { e.preventDefault(); document.activeElement?.blur?.(); el.click(); } }
+});
+
+/* ---------- confeti ---------- */
+function confetti(){
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  const cv = $("#confetti"), cx = cv.getContext("2d"), dpr = Math.min(2, devicePixelRatio || 1);
+  cv.hidden = false; cv.width = innerWidth * dpr; cv.height = innerHeight * dpr;
+  const cols = ["#d8343f","#f2b23a","#fdf8ee","#2e8b57","#4aa3df","#ef7fb0"];
+  const P = [...Array(180)].map(() => ({x:cv.width / 2 + (Math.random() - .5) * cv.width * .4, y:cv.height * .4, vx:(Math.random() - .5) * 20 * dpr, vy:(-Math.random() * 17 - 6) * dpr,
+    r:Math.random() * 6.28, vr:(Math.random() - .5) * .3, w:(7 + Math.random() * 8) * dpr, h:(4 + Math.random() * 6) * dpr, c:cols[Math.floor(Math.random() * cols.length)]}));
+  const t0 = performance.now();
+  (function f(now){
+    cx.clearRect(0, 0, cv.width, cv.height);
+    for (const p of P) { p.vy += .42 * dpr; p.vx *= .99; p.x += p.vx; p.y += p.vy; p.r += p.vr; cx.save(); cx.translate(p.x, p.y); cx.rotate(p.r); cx.fillStyle = p.c; cx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h); cx.restore(); }
+    if (now - t0 < 4500) requestAnimationFrame(f); else { cx.clearRect(0, 0, cv.width, cv.height); cv.hidden = true; }
+  })(t0);
+}
+
+/* ---------- arrencada ---------- */
+function start(data){
+  if (data && data.S) S = Object.assign(S, data.S);
+  if (S.screen === "done") S.screen = "step";
+  if (S.screen !== "cover" && PROJECTS[S.p]) ttSet(PROJECTS[S.p].time);
+  ttPaint(); render();
+}
+window.claude?.hot?.snapshot?.(() => ({S}));
+window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {});
+</script>
+
+</body>
+</html>

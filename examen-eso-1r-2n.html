@@ -1,0 +1,870 @@
+<!doctype html>
+<html lang="ca">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Examen Sorpresa 1r i 2n</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Figtree:wght@500;700;800&family=Caveat:wght@700&display=swap">
+<style>
+/* Layout: a quiz board for 2n de Batxillerat. Dark wine "late-night show" room lit by a string of Christmas bulbs (one per category);
+   every question appears on a ruled exam sheet and the answer comes back in the teacher's red pen. Single dark look by choice. */
+:root{
+  color-scheme: dark;
+  --bg:#150a10; --bg-2:#22101b; --paper:#fbf3e8; --dim:#c8b4bb; --line:rgba(251,243,232,.14);
+  --gold:#ffc65c; --gold-deep:#a8771b; --red:#ff4d5e; --red-deep:#a11d2c; --ink:#1d1016; --sheet:#fdfbf5; --pen:#d21f31;
+  --f-display:"Bricolage Grotesque","Figtree",system-ui,sans-serif;
+  --f-body:"Figtree",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --f-pen:"Caveat","Segoe Print","Comic Sans MS",cursive;
+}
+html,body{height:100%}
+[hidden]{display:none !important}
+body{margin:0; background:radial-gradient(90% 60% at 50% 0%, #3a1527 0%, rgba(58,21,39,0) 70%), var(--bg); color:var(--paper); font-family:var(--f-body); overflow:hidden}
+#bokeh,#confetti{position:fixed; inset:0; width:100%; height:100%; pointer-events:none}
+#bokeh{z-index:0} #confetti{z-index:70}
+.app{position:relative; z-index:1; height:100%; display:flex; flex-direction:column; gap:10px;
+  padding-left:max(16px, env(safe-area-inset-left,0px)); padding-right:max(16px, env(safe-area-inset-right,0px)); padding-block:10px 12px}
+.sr{position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap}
+:focus-visible{outline:3px solid var(--gold); outline-offset:3px}
+
+.topbar{display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap}
+.brand{display:flex; align-items:center; gap:.6em; font:800 clamp(1rem,2.2vmin,1.4rem)/1 var(--f-display); flex-wrap:wrap}
+.rchip{font:700 .78em var(--f-body); color:var(--dim); border:1px solid var(--line); border-radius:999px; padding:.3em .8em}
+.tools{display:flex; gap:6px; flex-wrap:wrap}
+.tbtn{display:inline-flex; align-items:center; gap:.45em; background:rgba(255,255,255,.05); border:1px solid var(--line); color:var(--paper); border-radius:10px; padding:.45em .75em; font:700 clamp(.8rem,1.6vmin,1rem) var(--f-body); cursor:pointer}
+.tbtn:hover{background:rgba(255,255,255,.1)}
+.tbtn svg{width:1.15em; height:1.15em; flex:none}
+.tbtn[aria-pressed="false"]{opacity:.55}
+@media (max-width:700px){.tbtn .tl{display:none}}
+
+.stage{flex:1; min-height:0; overflow-y:auto; overflow-x:hidden; display:flex; flex-direction:column}
+.screen{margin-block:auto; width:100%; display:flex; flex-direction:column; align-items:center; padding-block:1vmin}
+.h1{font:800 clamp(2.4rem,9vmin,7rem)/.92 var(--f-display); margin:0; text-wrap:balance; letter-spacing:-.02em}
+.h2{font:800 clamp(1.8rem,6vmin,4.4rem)/1 var(--f-display); margin:0; text-wrap:balance; letter-spacing:-.01em}
+.h3{font:800 clamp(1.3rem,3vmin,2rem)/1.1 var(--f-display); margin:0}
+.eyebrow{margin:0; font-weight:800; text-transform:uppercase; letter-spacing:.16em; color:var(--gold); font-size:clamp(.8rem,1.9vmin,1.2rem)}
+.say{margin:0; font-size:clamp(1.05rem,2.8vmin,1.9rem); font-weight:700; color:var(--dim); text-wrap:balance; max-width:44ch}
+.say.loud{color:var(--paper); font:800 clamp(1.6rem,5.5vmin,3.8rem)/1.02 var(--f-display)}
+.hint{margin:0; color:var(--dim); font-weight:700; font-size:clamp(.9rem,2vmin,1.2rem)}
+
+.controls{display:flex; gap:12px; flex-wrap:wrap; align-items:center}
+.btn{font:800 clamp(1rem,2.5vmin,1.7rem)/1.1 var(--f-display); padding:.55em 1.15em .5em; border-radius:14px; border:0; cursor:pointer; background:var(--paper); color:var(--ink); box-shadow:0 .2em 0 rgba(0,0,0,.45); transition:transform .08s, box-shadow .08s}
+.btn:active{transform:translateY(.14em); box-shadow:0 .06em 0 rgba(0,0,0,.45)}
+.btn.red{background:var(--red); color:#fff; box-shadow:0 .2em 0 var(--red-deep)}
+.btn.gold{background:var(--gold); color:var(--ink); box-shadow:0 .2em 0 var(--gold-deep)}
+.btn.ghost{background:transparent; color:var(--paper); border:2px solid var(--line); box-shadow:none}
+.btn.small{font-size:clamp(.88rem,1.9vmin,1.15rem)}
+kbd{font:700 .55em var(--f-body); border:1.5px solid currentColor; border-radius:6px; padding:.1em .45em; margin-left:.55em; vertical-align:.2em; opacity:.7}
+
+/* bulbs */
+.bulb{--c:var(--red); position:relative; display:inline-block; width:.9em; height:1.25em; flex:none}
+.bulb::before{content:""; position:absolute; left:50%; top:0; width:.42em; height:.34em; transform:translateX(-50%); background:#6b5a4c; border-radius:2px}
+.bulb::after{content:""; position:absolute; left:0; right:0; top:.28em; bottom:0; background:var(--c); border-radius:50% 50% 46% 46% / 42% 42% 58% 58%; box-shadow:0 0 .6em var(--c), 0 0 1.4em color-mix(in srgb, var(--c) 55%, transparent)}
+.bulb.tw::after{animation:twinkle 2.8s ease-in-out infinite; animation-delay:var(--d,0s)}
+@keyframes twinkle{50%{opacity:.55; box-shadow:0 0 .3em var(--c)}}
+
+/* exam sheet */
+.sheet{position:relative; background-color:var(--sheet); color:var(--ink); border-radius:4px;
+  background-image:repeating-linear-gradient(to bottom, transparent 0, transparent calc(2.1em - 1px), rgba(60,110,190,.2) calc(2.1em - 1px), rgba(60,110,190,.2) 2.1em);
+  background-position:0 1.4em; box-shadow:0 24px 60px rgba(0,0,0,.5); padding:1.4em 1.8em 1.6em 3.6em; min-width:0}
+.sheet::before{content:""; position:absolute; top:0; bottom:0; left:2.4em; width:2px; background:rgba(210,31,49,.5)}
+.sheet-head{display:flex; justify-content:space-between; gap:1em; flex-wrap:wrap; font-weight:800; font-size:.62em; text-transform:uppercase; letter-spacing:.12em; color:#6b5c62; border-bottom:2px solid rgba(29,16,22,.12); padding-bottom:.6em; margin-bottom:.8em}
+.pen{font-family:var(--f-pen); color:var(--pen); line-height:1}
+
+/* cover */
+.cover{display:grid; grid-template-columns:minmax(0,1.1fr) minmax(0,1fr); gap:5vmin; align-items:center; width:100%; max-width:1400px}
+@media (max-width:860px){.cover{grid-template-columns:minmax(0,1fr)}}
+.cover-txt{display:grid; gap:2.4vmin; justify-items:start}
+.cover .h1{font-size:clamp(3rem,12vmin,9.5rem)}
+.cover .h1 em{font-style:normal; color:var(--gold)}
+.meta{display:flex; flex-wrap:wrap; gap:8px}
+.meta span{border:1px solid var(--line); border-radius:999px; padding:.3em .9em; font-weight:700; color:var(--dim); font-size:clamp(.85rem,1.9vmin,1.15rem)}
+.cover-sheet{transform:rotate(2.5deg); font-size:clamp(1rem,2.3vmin,1.5rem); max-width:520px; justify-self:center; width:88%; box-sizing:border-box}
+.cover-sheet .fld{display:flex; gap:.6em; align-items:baseline; font-weight:700; line-height:2.1em}
+.cover-sheet .fld b{min-width:4.5em; color:#6b5c62; font-weight:800}
+.cover-sheet .fld .pen{font-size:1.7em}
+.grade{position:absolute; right:.6em; top:2.2em; width:3.2em; height:3.2em; border:3px solid var(--pen); border-radius:50%; display:grid; place-items:center; transform:rotate(-12deg); font-size:1.3em}
+.grade .pen{font-size:1.9em}
+
+/* setup */
+.setup{width:100%; max-width:1150px; display:grid; gap:2.4vmin}
+.lbl{display:block; font-weight:800; color:var(--dim); margin-bottom:.4em; text-transform:uppercase; letter-spacing:.08em; font-size:clamp(.75rem,1.6vmin,.95rem)}
+.seg{display:inline-flex; flex-wrap:wrap; background:rgba(255,255,255,.05); border:1px solid var(--line); border-radius:12px; padding:4px; gap:4px}
+.seg button{border:0; background:transparent; color:var(--paper); font:800 clamp(1rem,2.1vmin,1.35rem)/1.2 var(--f-display); padding:.3em .9em; border-radius:9px; cursor:pointer}
+.seg button[aria-pressed="true"]{background:var(--gold); color:var(--ink)}
+.teams-grid{display:grid; grid-template-columns:repeat(auto-fit,minmax(230px,1fr)); gap:10px}
+.team-in{display:flex; align-items:center; gap:.7em; background:rgba(255,255,255,.04); border:1px solid var(--line); border-radius:14px; padding:.55em .8em; min-width:0; font-size:clamp(1rem,2.4vmin,1.5rem)}
+.team-in input{flex:1; min-width:0; background:transparent; border:0; border-bottom:2px solid var(--line); color:var(--paper); font:800 1em/1.2 var(--f-display); padding:.15em 0}
+.team-in input:focus{outline:none; border-bottom-color:var(--tc)}
+.catpick{display:flex; flex-wrap:wrap; gap:8px}
+.cp{display:inline-flex; align-items:center; gap:.5em; border:2px solid var(--line); background:transparent; color:var(--dim); border-radius:12px; padding:.4em .9em; font:800 clamp(.95rem,2vmin,1.25rem) var(--f-display); cursor:pointer}
+.cp[aria-pressed="true"]{border-color:var(--c); color:var(--paper); background:color-mix(in srgb, var(--c) 14%, transparent)}
+.cp[aria-pressed="false"] .bulb::after{background:#4a3a40; box-shadow:none}
+.opts{display:grid; grid-template-columns:repeat(auto-fit,minmax(280px,1fr)); gap:16px 28px; align-items:end}
+.est{font:800 clamp(1.1rem,2.6vmin,1.6rem) var(--f-display); color:var(--gold)}
+
+/* rules */
+.rules-wrap{display:grid; gap:3vmin; width:100%; max-width:1200px}
+.rules{list-style:none; padding:0; margin:0; display:grid; gap:1.7vmin; font-size:clamp(1.05rem,2.8vmin,1.85rem); font-weight:700; line-height:1.3}
+.rules li{display:grid; grid-template-columns:auto minmax(0,1fr); gap:.8em; align-items:baseline}
+.rules li b{color:var(--gold)}
+.rules .n{font:800 .9em/1 var(--f-display); color:var(--gold); border:2px solid var(--gold); border-radius:8px; padding:.15em .4em}
+
+/* board */
+.board-wrap{width:100%; max-width:1500px; display:grid; gap:1.8vmin}
+.board-head{display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap}
+.chooser{display:flex; align-items:center; gap:.5em; font:800 clamp(1.3rem,3.6vmin,2.6rem)/1 var(--f-display)}
+.chooser .tn{color:var(--tc)}
+.board-scroll{overflow-x:auto; padding-bottom:4px}
+.grid{display:grid; grid-template-columns:repeat(var(--n), minmax(110px,1fr)); gap:clamp(6px,1.1vmin,12px); min-width:calc(var(--n) * 116px); position:relative}
+.wire{position:absolute; left:0; top:clamp(2px,.6vmin,6px); width:100%; height:clamp(18px,3vmin,30px); pointer-events:none}
+.ch{display:grid; justify-items:center; gap:.6vmin; text-align:center; font-size:clamp(1.3rem,3.4vmin,2.4rem); padding-bottom:.6vmin}
+.ch .bulb{margin-top:clamp(10px,1.6vmin,18px)}
+.ch .cn{font:800 clamp(.85rem,2.1vmin,1.4rem)/1.08 var(--f-display); color:var(--paper); text-wrap:balance; min-height:2.2em; display:grid; place-items:center}
+.cell{--c:var(--red); position:relative; border-radius:12px; border:1px solid color-mix(in srgb, var(--c) 40%, transparent); background:linear-gradient(180deg, color-mix(in srgb, var(--c) 13%, transparent), rgba(255,255,255,.02));
+  color:var(--c); font:800 clamp(1.4rem,5vmin,3.6rem)/1 var(--f-display); font-variant-numeric:tabular-nums; padding:clamp(10px,2.2vmin,26px) 0; cursor:pointer; text-shadow:0 0 .45em color-mix(in srgb, var(--c) 70%, transparent);
+  transition:transform .12s, background .2s}
+.cell:hover{transform:translateY(-3px); background:linear-gradient(180deg, color-mix(in srgb, var(--c) 24%, transparent), rgba(255,255,255,.03))}
+.cell.used{color:transparent; text-shadow:none; background:rgba(255,255,255,.015); border-color:rgba(255,255,255,.05); cursor:default; transform:none}
+.cell.used::after{content:""; position:absolute; inset:50% auto auto 50%; width:.35em; height:.35em; border-radius:50%; background:rgba(255,255,255,.12); transform:translate(-50%,-50%)}
+
+/* question */
+.qwrap{display:grid; grid-template-columns:minmax(0,1.7fr) minmax(0,1fr); gap:4vmin; align-items:center; width:100%; max-width:1500px}
+@media (max-width:860px){.qwrap{grid-template-columns:minmax(0,1fr)}}
+.qsheet{font-size:clamp(1rem,2.6vmin,1.75rem); animation:slidein .55s cubic-bezier(.2,.9,.3,1.15)}
+@keyframes slidein{from{transform:translateY(30px) rotate(-2deg); opacity:0}to{transform:none; opacity:1}}
+.qsheet .cat{display:inline-flex; align-items:center; gap:.5em; font:800 .9em var(--f-display)}
+.qtext{font:800 clamp(1.6rem,5vmin,3.6rem)/1.15 var(--f-display); margin:.2em 0 .3em; text-wrap:balance; letter-spacing:-.01em}
+.qhint{margin:0; font-weight:700; color:#6b5c62; font-size:.85em}
+.answer{margin-top:.5em; display:grid; gap:.25em; animation:popin .45s cubic-bezier(.2,.9,.3,1.4)}
+.answer .pen{font-size:clamp(2.2rem,7vmin,5rem)}
+.answer .x{font-weight:700; color:#4b3a41; font-size:.9em; line-height:1.4; max-width:56ch}
+@keyframes popin{from{transform:scale(.7); opacity:0}to{transform:none; opacity:1}}
+.side{display:grid; gap:2.2vmin; justify-items:center; text-align:center; min-width:0}
+.side .stack{display:grid; gap:12px; width:min(100%,420px)}
+.pair{display:grid; grid-template-columns:1fr 1fr; gap:10px}
+.picks{display:flex; flex-wrap:wrap; gap:8px; justify-content:center}
+.pick{display:inline-flex; align-items:center; gap:.45em; border:2px solid var(--tc); background:transparent; color:var(--paper); border-radius:12px; padding:.4em .85em; font:800 clamp(.95rem,2.3vmin,1.4rem)/1.1 var(--f-display); cursor:pointer}
+.pick .ck{width:1em; height:1em; border-radius:50%; border:2px solid currentColor; display:grid; place-items:center; font-size:.8em}
+.pick[aria-pressed="true"]{background:var(--tc); color:var(--ink)}
+.pick[aria-pressed="true"] .ck::after{content:"✓"; font-weight:800}
+.betbadge{display:inline-flex; gap:.4em; align-items:center; background:var(--gold); color:var(--ink); border-radius:999px; padding:.3em .9em; font:800 clamp(.95rem,2.2vmin,1.35rem) var(--f-display)}
+
+.timer{position:relative; flex:none; width:clamp(130px,25vmin,250px); aspect-ratio:1; max-width:100%}
+.timer svg{width:100%; height:100%; transform:rotate(-90deg)}
+.timer circle{fill:none; stroke-width:8}
+.timer .tbg{stroke:rgba(251,243,232,.12)}
+.timer .tfg{stroke:var(--gold); stroke-linecap:round; transition:stroke-dashoffset .12s linear, stroke .3s}
+.timer .num{position:absolute; inset:0; display:grid; place-items:center; font:800 clamp(2.6rem,10vmin,6.8rem)/1 var(--f-display); font-variant-numeric:tabular-nums}
+.timer.urgent .tfg{stroke:var(--red)}
+.timer.urgent .num{color:#ff8a95; animation:pulse 1s ease-in-out infinite}
+.timer.paused .num{opacity:.45}
+@keyframes pulse{50%{transform:scale(1.08)}}
+
+/* bet */
+.bet{display:grid; gap:2.6vmin; justify-items:center; text-align:center; width:100%; max-width:1000px}
+.bet .big{font:800 clamp(3.5rem,16vmin,12rem)/.85 var(--f-display); color:var(--gold); letter-spacing:-.03em}
+.stepper{display:flex; align-items:center; gap:clamp(8px,2vmin,20px)}
+.stepper .val{font:800 clamp(2.6rem,11vmin,7.5rem)/1 var(--f-display); min-width:3.2ch; text-align:center; font-variant-numeric:tabular-nums}
+.stepper button{width:clamp(48px,9vmin,88px); aspect-ratio:1; border-radius:50%; border:2px solid var(--line); background:rgba(255,255,255,.05); color:var(--paper); font:800 clamp(1.4rem,4vmin,2.6rem)/1 var(--f-display); cursor:pointer}
+.betrows{display:grid; gap:10px; width:100%; max-width:900px}
+.betrow{display:grid; grid-template-columns:minmax(0,1fr) auto auto; gap:14px; align-items:center; background:rgba(255,255,255,.04); border:1px solid var(--line); border-radius:14px; padding:.5em .9em; font-size:clamp(1rem,2.6vmin,1.6rem)}
+.betrow .nm{display:flex; align-items:center; gap:.5em; font:800 1em var(--f-display); min-width:0; overflow-wrap:anywhere}
+.betrow .have{color:var(--dim); font-weight:700; font-size:.8em; white-space:nowrap}
+.betrow .stepper .val{font-size:1.5em; min-width:3.4ch}
+.betrow .stepper button{width:2em; font-size:1em}
+.betrow .seg button{font-size:.85em}
+
+/* standings & final */
+.stand{width:100%; max-width:1150px; display:grid; gap:1.5vmin}
+.srow{display:grid; grid-template-columns:3em 1.4em minmax(0,14em) minmax(0,1fr) 3.6em; align-items:center; gap:.7em; font-size:clamp(1rem,2.8vmin,1.85rem)}
+.srow .pl{font:800 1.2em/1 var(--f-display); color:var(--gold)}
+.srow .nm{font:800 1.05em/1.1 var(--f-display); min-width:0; overflow-wrap:anywhere}
+.srow .track{height:clamp(14px,3vmin,30px); border-radius:999px; background:rgba(251,243,232,.07); overflow:hidden}
+.srow .bar{height:100%; width:0; min-width:.6em; border-radius:999px; background:var(--tc); box-shadow:0 0 1em color-mix(in srgb, var(--tc) 50%, transparent); transition:width 1.1s cubic-bezier(.2,.8,.2,1)}
+.srow .sc{font:800 1.3em/1 var(--f-display); text-align:right; font-variant-numeric:tabular-nums}
+@media (max-width:640px){.srow{grid-template-columns:2.4em 1.2em minmax(0,1fr) 3em}.srow .track{display:none}}
+.final{display:grid; gap:3vmin; justify-items:center; text-align:center; width:100%}
+.drum{font:800 clamp(3rem,14vmin,9rem)/1 var(--f-display); color:var(--gold); animation:shake .12s linear infinite}
+@keyframes shake{0%{transform:rotate(-3deg)}50%{transform:rotate(3deg)}100%{transform:rotate(-3deg)}}
+.podium{display:flex; align-items:flex-end; justify-content:center; gap:2vmin; width:100%}
+.step{width:clamp(100px,24vmin,280px); display:grid; gap:1vmin; justify-items:center; animation:rise .8s cubic-bezier(.2,.9,.3,1.2) both}
+.step:nth-child(1){animation-delay:.35s}.step:nth-child(3){animation-delay:.7s}
+@keyframes rise{from{transform:translateY(40%); opacity:0}to{transform:none; opacity:1}}
+.step .sn{font:800 clamp(1.05rem,3.2vmin,2.2rem)/1.05 var(--f-display); overflow-wrap:anywhere}
+.step .ss{font-weight:800; color:var(--dim); font-size:clamp(.95rem,2.4vmin,1.5rem); font-variant-numeric:tabular-nums}
+.step .block{width:100%; background:var(--tc); color:var(--ink); border-radius:14px 14px 3px 3px; display:grid; place-items:start center; padding-top:1.2vmin; font:800 clamp(2rem,8vmin,6rem)/1 var(--f-display); box-shadow:0 0 3em color-mix(in srgb, var(--tc) 40%, transparent)}
+.step.p1 .block{height:clamp(110px,30vh,330px)} .step.p2 .block{height:clamp(80px,21vh,230px)} .step.p3 .block{height:clamp(56px,14vh,160px)}
+.others{display:flex; gap:10px 24px; flex-wrap:wrap; justify-content:center; font-weight:800; color:var(--dim); font-size:clamp(1rem,2.4vmin,1.5rem)}
+
+/* scoreboard */
+.board{display:flex; gap:8px; flex-wrap:wrap; justify-content:center}
+.chip{position:relative; display:flex; align-items:center; gap:.55em; padding:.4em .45em .4em .7em; border-radius:14px; background:rgba(255,255,255,.05); border:2px solid transparent; font-size:clamp(.9rem,2.1vmin,1.4rem); min-width:0}
+.chip.active{border-color:var(--tc); background:rgba(255,255,255,.1)}
+.chip .bulb{--c:var(--tc)}
+.chip .nm{font-weight:800; max-width:11em; overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
+.chip .sc{font:800 1.4em/1 var(--f-display); min-width:2.2em; text-align:right; font-variant-numeric:tabular-nums}
+.chip .adj{display:flex; flex-direction:column; gap:2px}
+.chip .adj button{width:1.55em; height:1.15em; padding:0; font:800 .8em/1 var(--f-body); border-radius:5px; border:1px solid var(--line); background:transparent; color:var(--dim); cursor:pointer}
+.chip .adj button:hover{background:rgba(255,255,255,.12); color:var(--paper)}
+.chip.bump .sc{animation:bump .55s cubic-bezier(.2,.9,.3,1.6)}
+@keyframes bump{40%{transform:scale(1.4); color:var(--gold)}}
+.plus{position:absolute; right:.6em; top:-.5em; font:800 1.4em/1 var(--f-display); color:var(--gold); pointer-events:none; animation:floatup 1.3s ease-out forwards; text-shadow:0 2px 0 rgba(0,0,0,.5)}
+.plus.minus{color:#ff8a95}
+@keyframes floatup{from{transform:translateY(0); opacity:1}to{transform:translateY(-1.6em); opacity:0}}
+
+/* overlay */
+.ov{position:fixed; inset:0; z-index:50; background:rgba(12,5,9,.94); display:grid; place-items:center; overflow:auto;
+  padding:max(16px, env(safe-area-inset-top,0px)) max(16px, env(safe-area-inset-right,0px)) max(16px, env(safe-area-inset-bottom,0px)) max(16px, env(safe-area-inset-left,0px))}
+.panel{background:var(--bg-2); border:1px solid var(--line); border-radius:20px; padding:22px; width:min(600px,100%); display:grid; gap:10px}
+.mitem{text-align:left; background:rgba(255,255,255,.04); border:1px solid var(--line); color:var(--paper); border-radius:12px; padding:.75em 1em; font:700 1.05rem var(--f-body); cursor:pointer}
+.mitem:hover{background:rgba(255,255,255,.1)}
+.mitem.danger{color:#ff9aa5}
+.confirm{display:flex; gap:10px; flex-wrap:wrap; align-items:center; background:rgba(255,77,94,.1); border:1px solid rgba(255,77,94,.45); border-radius:12px; padding:12px}
+.confirm p{margin:0; flex-basis:100%; font-weight:800}
+.keys{color:var(--dim); font-size:.92rem; line-height:1.9}
+.keys kbd{margin-left:0; font-size:.8em; vertical-align:0}
+.panel .stand{gap:10px} .panel .srow{font-size:1.05rem}
+
+@media (prefers-reduced-motion: reduce){*,*::before,*::after{animation:none !important; transition:none !important}}
+</style>
+</head>
+<body>
+
+<canvas id="bokeh" aria-hidden="true"></canvas>
+<div class="app">
+  <header class="topbar">
+    <div class="brand"><span>Examen Sorpresa 1r i 2n</span><span class="rchip" id="rchip">Preparació</span></div>
+    <div class="tools">
+      <button class="tbtn" id="b-sound" data-action="sound" aria-pressed="true" aria-label="So">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M18.5 5.5a9 9 0 0 1 0 13"/></svg><span class="tl">So</span></button>
+      <button class="tbtn" id="b-music" data-action="music" aria-pressed="false" aria-label="Música de fons">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/></svg><span class="tl">Música</span></button>
+      <button class="tbtn" data-action="fs" aria-label="Pantalla completa">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg><span class="tl">Pantalla completa</span></button>
+      <button class="tbtn" data-action="menu" aria-label="Menú">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg><span class="tl">Menú</span></button>
+    </div>
+  </header>
+  <main class="stage" id="stage"></main>
+  <footer class="board" id="board" aria-label="Marcador" hidden></footer>
+</div>
+<div class="ov" id="overlay" hidden></div>
+<canvas id="confetti" aria-hidden="true" hidden></canvas>
+
+<script>
+/* ---------- contingut ---------- */
+const VALUES = [100, 200, 300, 400, 500];
+const CATS = [
+  {name:"Pel·lis de Nadal", c:"#ff4d5e", qs:[
+    {q:"De quin color és el Grinch?", a:"Verd"},
+    {q:"A «Frozen», com es diu el ninot de neu que parla?", a:"Olaf"},
+    {q:"A «Sol a casa», com es diu el nen que es queda sol a casa?", a:"Kevin"},
+    {q:"A «Elf», d'on ve en Buddy abans d'anar a Nova York?", a:"Del Pol Nord", x:"Va créixer amb els follets del Pare Noel, tot i que és humà."},
+    {q:"A «Frozen», com es diu la germana de l'Elsa?", a:"Anna"}]},
+  {name:"Ciència de Nadal", c:"#3ddc84", qs:[
+    {q:"A quina temperatura es congela l'aigua, en graus Celsius?", a:"0 °C"},
+    {q:"El ren és un mamífer, un ocell o un rèptil?", a:"Un mamífer"},
+    {q:"Quantes puntes té un floc de neu?", a:"6", x:"El gel forma cristalls hexagonals, per això sempre en té sis."},
+    {q:"Les mandarines són riques en una vitamina molt coneguda. Quina?", a:"La vitamina C"},
+    {q:"On viuen els óssos polars: al Pol Nord o al Pol Sud?", a:"Al Pol Nord", x:"I la majoria de pingüins viuen a l'Antàrtida, al Pol Sud. Mai es troben en llibertat!"}]},
+  {name:"Català de Nadal", c:"#ffb53d", qs:[
+    {q:"Completa la dita: «Per Nadal, cada ovella…»", a:"…al seu corral"},
+    {q:"Com es diu la galeta enrotllada en forma de tub que es menja amb el torró?", a:"Neula"},
+    {q:"Quin és el plural de «tió»?", a:"Tions"},
+    {q:"Com es diu en català la planta que en castellà es diu «muérdago»?", a:"Vesc"},
+    {q:"Completa: «Per Santa Llúcia, un pas de…»", a:"…puça", x:"A partir del 13 de desembre les tardes s'allarguen una mica cada dia."}]},
+  {name:"Tradicions", c:"#46c8ff", qs:[
+    {q:"Quin dia és Nadal?", a:"El 25 de desembre"},
+    {q:"Quin dia és Sant Esteve?", a:"El 26 de desembre"},
+    {q:"Quina nit arriben els Reis d'Orient?", a:"La nit del 5 al 6 de gener"},
+    {q:"Com es diu el dia 28 de desembre, quan es fan bromes?", a:"Els Sants Innocents"},
+    {q:"Què és el que es penja a l'esquena d'algú el dia dels Innocents?", a:"Una llufa", x:"Un ninot de paper retallat que es penja sense que l'altre se n'adoni."}]},
+  {name:"Deures de Nadal", c:"#a98bff", hint:"Podeu fer els càlculs al full.", qs:[
+    {q:"Matemàtiques. Un torró costa 4 € i en comprem 3. Quant paguem?", a:"12 €"},
+    {q:"Anglès. Com es diu «ninot de neu» en anglès?", a:"Snowman"},
+    {q:"Matemàtiques. Hi ha 3 Reis, cadascun amb 4 camells, i cada camell porta 5 regals. Quants regals hi ha?", a:"60 regals", x:"3 × 4 × 5 = 60."},
+    {q:"Anglès. Com es diu «Bon Nadal» en anglès?", a:"Merry Christmas"},
+    {q:"Matemàtiques. Si el dia de Nadal cau en dijous, quin dia de la setmana serà Cap d'Any (1 de gener)?", a:"Dijous", x:"Del 25 de desembre a l'1 de gener hi ha exactament 7 dies: una setmana."}]},
+  {name:"Nadales traduïdes", c:"#ff6fcf", hint:"Endevineu el títol original de la cançó.", qs:[
+    {q:"«Campanetes de trineu, campanetes de trineu, sonen tot el camí»", a:"Jingle Bells"},
+    {q:"«Però mira com beuen els peixos al riu»", a:"Los peces en el río"},
+    {q:"«Vols que fem un ninot de neu?»", a:"Do You Want to Build a Snowman?", x:"De «Frozen». En castellà, «¿Y si hacemos un muñeco?»."},
+    {q:"«Rodolf, el ren del nas vermell»", a:"Rudolph the Red-Nosed Reindeer"},
+    {q:"«L'últim Nadal et vaig donar el meu cor»", a:"Last Christmas", x:"Wham!, 1984."}]}
+];
+const FINALQ = {cat:"Calendari de Nadal",
+  q:"Quants dies hi ha des de Nadal fins a Reis, sense comptar el dia de Nadal però comptant el de Reis?",
+  a:"12 dies", x:"Del 26 al 31 de desembre en són 6, i de l'1 al 6 de gener, 6 més. Per això es parla dels «dotze dies de Nadal»."};
+const PRESETS = [
+  {name:"Rens", color:"#ff4d5e"},
+  {name:"Follets", color:"#ffb53d"},
+  {name:"Tions", color:"#3ddc84"},
+  {name:"Ninots de neu", color:"#46c8ff"},
+  {name:"Estrelles", color:"#ff6fcf"},
+  {name:"Caganers", color:"#a98bff"}
+];
+const ORD = ["1r","2n","3r","4t","5è","6è"];
+const KEY = "examen-sorpresa-eso12-v1";
+
+/* ---------- utilitats ---------- */
+const $ = s => document.querySelector(s);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const range = n => [...Array(n).keys()];
+const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const reduced = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
+const fmt = n => (n < 0 ? "−" : "") + Math.abs(n).toLocaleString("ca-ES");
+const signed = n => (n > 0 ? "+" : n < 0 ? "−" : "") + Math.abs(n).toLocaleString("ca-ES");
+
+/* ---------- estat ---------- */
+function freshState(){
+  return {screen:"cover", nTeams:4, teams:PRESETS.map(p => ({...p, score:0})), set:{t:30, cats:[true,true,true,true,true,true]},
+    used:[], aposta:[], turn:0, cur:null, bet:0, phase:"asking", picked:[], last:null,
+    fin:{phase:"intro", bets:[], ok:[]}, fphase:"suspense"};
+}
+let S = freshState();
+let saved = null, busy = false, overlayKind = null;
+const teams = () => S.teams.slice(0, S.nTeams);
+const activeCats = () => CATS.map((c, i) => i).filter(i => S.set.cats[i]);
+const chooser = () => S.turn % S.nTeams;
+const keyOf = (c, r) => c + "-" + r;
+const allUsed = () => activeCats().every(c => VALUES.every((_, r) => S.used.includes(keyOf(c, r))));
+const betMax = i => Math.max(S.teams[i].score, 500);
+
+function save(){ if (S.screen === "cover") return; try { localStorage.setItem(KEY, JSON.stringify(S)); } catch(e) {} }
+function loadSaved(){ try { const o = JSON.parse(localStorage.getItem(KEY) || "null"); return (o && Array.isArray(o.teams) && o.set) ? o : null; } catch(e) { return null; } }
+function settle(o){
+  const s = Object.assign(freshState(), JSON.parse(JSON.stringify(o)));
+  if (s.screen === "question" && (s.phase === "asking" || s.phase === "paused")) s.phase = "time";
+  if (s.screen === "finalq" && (s.fin.phase === "q" || s.fin.phase === "paused")) s.fin.phase = "time";
+  if (s.screen === "podium") s.fphase = "suspense";
+  return s;
+}
+
+/* ---------- so ---------- */
+const Snd = {
+  ctx:null, out:null, mus:null, noise:null, on:true, music:false, mTimer:null,
+  init(){
+    if (this.ctx) { if (this.ctx.state === "suspended") this.ctx.resume(); return; }
+    const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
+    try { this.ctx = new AC(); } catch(e) { return; }
+    this.out = this.ctx.createGain(); this.out.gain.value = this.on ? .7 : 0; this.out.connect(this.ctx.destination);
+    const len = this.ctx.sampleRate, buf = this.ctx.createBuffer(1, len, len), d = buf.getChannelData(0);
+    for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
+    this.noise = buf;
+  },
+  ok(){ return !!this.ctx && this.on; },
+  setOn(v){ this.on = v; if (this.out) this.out.gain.setTargetAtTime(v ? .7 : 0, this.ctx.currentTime, .03); },
+  tone(f, t, dur, o = {}){
+    const c = this.ctx, osc = c.createOscillator(), g = c.createGain();
+    osc.type = o.type || "triangle"; osc.frequency.setValueAtTime(f, t);
+    if (o.to) osc.frequency.exponentialRampToValueAtTime(o.to, t + dur);
+    g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(o.vol ?? .25, t + (o.a || .008)); g.gain.exponentialRampToValueAtTime(.0001, t + dur);
+    osc.connect(g); g.connect(o.dest || this.out); osc.start(t); osc.stop(t + dur + .05);
+  },
+  hiss(t, dur, o = {}){
+    const c = this.ctx, src = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain();
+    src.buffer = this.noise; f.type = o.ft || "highpass"; f.frequency.value = o.f || 6000; if (o.q) f.Q.value = o.q;
+    g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(o.vol ?? .2, t + (o.a || .005)); g.gain.exponentialRampToValueAtTime(.0001, t + dur);
+    src.connect(f); f.connect(g); g.connect(o.dest || this.out); src.start(t, Math.random() * .5); src.stop(t + dur + .05);
+  },
+  bell(t, dest, vol = .12){
+    this.hiss(t, .12, {f:7000, vol, dest});
+    [2793, 3520, 4186].forEach((f, k) => this.tone(f * (1 + Math.random() * .01), t, .2, {type:"sine", vol:vol * .35 / (k + 1), dest}));
+  },
+  jingle(){ if (!this.ok()) return; const t = this.ctx.currentTime + .02; [0,.12,.24,.48,.6,.72,.96].forEach(d => this.bell(t + d)); },
+  select(){ if (!this.ok()) return; const t = this.ctx.currentTime; [659.25, 987.77].forEach((f, i) => this.tone(f, t + i * .07, .25, {type:"sine", vol:.18})); this.hiss(t, .3, {ft:"bandpass", f:2400, q:.7, vol:.08, a:.1}); },
+  tick(urgent){ if (!this.ok()) return; this.tone(urgent ? 1480 : 990, this.ctx.currentTime, .07, {type:"square", vol:urgent ? .1 : .06}); },
+  buzz(){ if (!this.ok()) return; const t = this.ctx.currentTime; this.tone(150, t, .8, {type:"sawtooth", vol:.16}); this.tone(158, t, .8, {type:"sawtooth", vol:.16}); },
+  correct(){ if (!this.ok()) return; const t = this.ctx.currentTime; [523.25,659.25,783.99,1046.5].forEach((f, i) => this.tone(f, t + i * .08, .4, {vol:.2})); this.bell(t + .32, null, .13); },
+  wrong(){ if (!this.ok()) return; const t = this.ctx.currentTime; this.tone(392, t, .3, {type:"sine", vol:.2, to:370}); this.tone(330, t + .32, .55, {type:"sine", vol:.2, to:285}); },
+  reveal(){ if (!this.ok()) return; const t = this.ctx.currentTime; [523.25,659.25,783.99].forEach(f => this.tone(f, t, .18, {vol:.12})); [523.25,659.25,783.99,1046.5].forEach(f => this.tone(f, t + .2, .8, {vol:.12})); },
+  aposta(){ if (!this.ok()) return; const t = this.ctx.currentTime; [392, 493.88, 587.33, 783.99].forEach((f, i) => this.tone(f, t + i * .09, .5, {type:"sawtooth", vol:.07})); this.hiss(t + .36, 1.2, {f:4000, vol:.2}); },
+  drumroll(dur){
+    if (!this.ok()) return; const t = this.ctx.currentTime;
+    for (let x = 0; x < dur; x += .045) this.hiss(t + x, .06, {ft:"bandpass", f:190 + Math.random() * 70, q:1.1, vol:.05 + .3 * (x / dur)});
+    this.hiss(t + dur, 1.8, {f:4000, vol:.35});
+    [261.63,329.63,392,523.25].forEach(f => this.tone(f, t + dur, 1.3, {type:"sawtooth", vol:.06}));
+  },
+  fanfare(){
+    if (!this.ok()) return; const t = this.ctx.currentTime + .05;
+    [[392,0,.15],[523.25,.16,.15],[659.25,.32,.15],[783.99,.48,.32],[659.25,.84,.15],[783.99,1,.95]].forEach(([f,d,l]) => {
+      this.tone(f, t + d, l + .1, {type:"sawtooth", vol:.09}); this.tone(f / 2, t + d, l + .1, {vol:.12}); });
+    [0,.2,.4,.6,.8,1,1.2].forEach(d => this.bell(t + 1 + d));
+  },
+  /* We Wish You a Merry Christmas (popular, domini públic), en 3/4 */
+  MEL:[["G4",1],["C5",1],["C5",.5],["D5",.5],["C5",.5],["B4",.5],["A4",1],["A4",1],["A4",1],["D5",1],["D5",.5],["E5",.5],["D5",.5],["C5",.5],
+       ["B4",1],["G4",1],["G4",1],["E5",1],["E5",.5],["F5",.5],["E5",.5],["D5",.5],["C5",1],["A4",1],["G4",.5],["G4",.5],["A4",1],["D5",1],["B4",1],["C5",3]],
+  BASS:["C","F","D","G","A","F","G","C"],
+  startMusic(){ if (!this.ctx) return; this.stopMusic(); this.mus = this.ctx.createGain(); this.mus.gain.value = .5; this.mus.connect(this.out); this.loop(); },
+  loop(){
+    if (!this.mus) return;
+    const c = this.ctx, q = .34, N = {G4:392,A4:440,B4:493.88,C5:523.25,D5:587.33,E5:659.25,F5:698.46}, B = {C:130.81,D:146.83,F:174.61,G:98,A:110};
+    let t = c.currentTime + .08; const t0 = t + q;
+    for (const [n, b] of this.MEL) { this.tone(N[n], t, Math.max(.12, b * q * .9), {vol:.085, dest:this.mus}); t += b * q; }
+    this.BASS.forEach((n, k) => { const bt = t0 + k * 3 * q;
+      this.tone(B[n], bt, q * 1.2, {vol:.13, dest:this.mus});
+      this.tone(B[n] * 2, bt + q, q * .6, {vol:.05, dest:this.mus}); this.tone(B[n] * 2.5, bt + 2 * q, q * .6, {vol:.045, dest:this.mus}); });
+    this.mTimer = setTimeout(() => this.loop(), (t - c.currentTime + .4) * 1000);
+  },
+  stopMusic(){
+    clearTimeout(this.mTimer);
+    if (this.mus) { const g = this.mus; this.mus = null; try { g.gain.setTargetAtTime(.0001, this.ctx.currentTime, .05); } catch(e) {} setTimeout(() => g.disconnect(), 400); }
+  }
+};
+
+/* ---------- cronòmetre ---------- */
+const CIRC = 2 * Math.PI * 52;
+const T = {total:0, left:0, running:false, last:0, iv:null, onEnd:null, lastSec:null};
+function tSet(sec){ tStop(); T.total = sec; T.left = sec; T.lastSec = sec; }
+function tStart(sec, onEnd){ tSet(sec); T.onEnd = onEnd; tResume(); }
+function tResume(){ if (T.running || T.left <= 0) return; T.running = true; T.last = performance.now(); T.iv = setInterval(tTick, 100); }
+function tPause(){ if (!T.running) return; tTick(); T.running = false; clearInterval(T.iv); }
+function tStop(){ T.running = false; clearInterval(T.iv); }
+function tTick(){
+  const now = performance.now(); T.left = Math.max(0, T.left - (now - T.last) / 1000); T.last = now;
+  const s = Math.ceil(T.left);
+  if (s !== T.lastSec) { T.lastSec = s; if (s <= 10 && s > 0) Snd.tick(s <= 5); }
+  tPaint();
+  if (T.left <= 0) { tStop(); Snd.buzz(); const f = T.onEnd; T.onEnd = null; if (f) f(); }
+}
+function tPaint(){
+  const n = $("#tnum"), r = $("#tring"), w = $(".timer");
+  if (n) n.textContent = Math.ceil(T.left);
+  if (r) r.style.strokeDashoffset = CIRC * (1 - (T.total ? T.left / T.total : 0));
+  if (w) w.classList.toggle("urgent", T.left <= 10 && T.left > 0);
+}
+function tHTML(paused){
+  return `<div class="timer${paused ? " paused" : ""}" role="timer" aria-label="Segons que queden">
+    <svg viewBox="0 0 120 120" aria-hidden="true"><circle class="tbg" cx="60" cy="60" r="52"/><circle class="tfg" id="tring" cx="60" cy="60" r="52" stroke-dasharray="${CIRC}" stroke-dashoffset="0"/></svg>
+    <span class="num" id="tnum">${Math.ceil(T.left)}</span></div>`;
+}
+
+/* ---------- vistes ---------- */
+const bulb = (c, tw, d) => `<span class="bulb${tw ? " tw" : ""}" style="--c:${c}${d != null ? `;--d:${d}s` : ""}" aria-hidden="true"></span>`;
+function estMinutes(){ return Math.round(activeCats().length * 5 * 1.6 + 6); }
+
+function vCover(){
+  return `<div class="cover">
+    <div class="cover-txt">
+      <p class="eyebrow">1r i 2n d'ESO · Jornada nadalenca</p>
+      <h1 class="h1">Examen sorpresa <em>de Nadal</em></h1>
+      <p class="say">L'únic examen sorpresa de l'any que us farà gràcia.</p>
+      <div class="meta"><span>6 categories</span><span>30 preguntes</span><span>2 apostes amagades</span><span>Aposta final</span><span>≈ 1 hora</span></div>
+      <div class="controls">
+        ${saved ? `<button class="btn gold" data-action="continue">Continua la partida guardada</button>` : ""}
+        <button class="btn red" data-action="go-setup" data-primary>Prepara els equips <kbd>Enter</kbd></button>
+      </div>
+    </div>
+    <div class="sheet cover-sheet" aria-hidden="true">
+      <div class="sheet-head"><span>Prova extraordinària de Nadal</span><span>Curs 2026-27</span></div>
+      <div class="fld"><b>Nom</b><span class="pen">Tota la classe</span></div>
+      <div class="fld"><b>Grup</b><span class="pen">1r i 2n ESO</span></div>
+      <div class="fld"><b>Matèria</b><span class="pen">Nadal</span></div>
+      <div class="fld"><b>Durada</b><span class="pen">1 hora (i un torró)</span></div>
+      <div class="grade"><span class="pen">10</span></div>
+    </div>
+  </div>`;
+}
+function seg(key, vals, cur, f){
+  return `<div class="seg" role="group" aria-labelledby="l-${key}">${vals.map(v => `<button data-action="opt" data-k="${key}" data-v="${v}" aria-pressed="${v === cur}">${f ? f(v) : v}</button>`).join("")}</div>`;
+}
+function vSetup(){
+  return `<div class="setup">
+    <div><p class="eyebrow">Preparació</p><h2 class="h2">Equips i examen</h2></div>
+    <div><span class="lbl" id="l-nTeams">Nombre d'equips</span>${seg("nTeams", [2,3,4,5,6], S.nTeams)}</div>
+    <div class="teams-grid">${teams().map((t, i) => `<label class="team-in" style="--tc:${t.color}">${bulb(t.color)}<span class="sr">Nom de l'equip ${i + 1}</span><input id="team-${i}" data-team="${i}" value="${esc(t.name)}" maxlength="22" autocomplete="off" spellcheck="false"></label>`).join("")}</div>
+    <div><span class="lbl" id="l-cats">Categories (mínim 3)</span>
+      <div class="catpick" role="group" aria-labelledby="l-cats">${CATS.map((c, i) => `<button class="cp" style="--c:${c.c}" data-action="cat" data-i="${i}" aria-pressed="${S.set.cats[i]}">${bulb(c.c)}${c.name}</button>`).join("")}</div></div>
+    <div class="opts">
+      <div><span class="lbl" id="l-t">Temps per pregunta</span>${seg("t", [20,30,45], S.set.t, v => v + " s")}</div>
+      <div><span class="lbl">Durada aproximada</span><span class="est">≈ ${estMinutes()} minuts</span></div>
+    </div>
+    <div class="controls"><button class="btn red" data-action="start" data-primary>Continua <kbd>Enter</kbd></button></div>
+  </div>`;
+}
+function vRules(){
+  return `<div class="rules-wrap">
+    <div><p class="eyebrow">Instruccions de l'examen</p><h2 class="h1">Llegiu-les bé, que no es repetiran</h2></div>
+    <ol class="rules">
+      <li><span class="n">1</span><span>Per torns, cada equip <b>tria una casella</b> del tauler: categoria i valor.</span></li>
+      <li><span class="n">2</span><span><b>Responen tots els equips</b>, per escrit en un full, abans que s'acabi el temps. Tots els que l'encertin sumen els punts.</span></li>
+      <li><span class="n">3</span><span>Hi ha <b>2 apostes amagades</b>. Si en trobeu una, només respon el vostre equip i decidiu quants punts us hi jugueu.</span></li>
+      <li><span class="n">4</span><span>Per acabar, l'<b>aposta final</b>: tots els equips s'hi poden jugar el que tinguin.</span></li>
+      <li><span class="n">5</span><span>Mòbil a la vista, <b>−200 punts</b>. El professorat corregeix i no s'admeten reclamacions.</span></li>
+    </ol>
+    <div class="controls"><button class="btn red" data-action="to-board" data-primary>Gireu el full <kbd>Enter</kbd></button></div>
+  </div>`;
+}
+function vBoard(){
+  const cats = activeCats(), t = S.teams[chooser()], done = allUsed();
+  const cols = cats.map((c, k) => `<div class="ch">${bulb(CATS[c].c, true, (k * .45).toFixed(2))}<span class="cn">${CATS[c].name}</span></div>`).join("");
+  const cells = VALUES.map((v, r) => cats.map(c => {
+    const used = S.used.includes(keyOf(c, r));
+    return `<button class="cell${used ? " used" : ""}" style="--c:${CATS[c].c}" data-action="cell" data-c="${c}" data-r="${r}" ${used ? `disabled aria-label="${CATS[c].name}, ${v}: ja feta"` : `aria-label="${CATS[c].name} per ${v} punts"`}>${v}</button>`;
+  }).join("")).join("");
+  return `<div class="board-wrap">
+    <div class="board-head">
+      ${done ? `<div class="chooser">Tauler complet</div>` : `<div class="chooser" style="--tc:${t.color}">${bulb(t.color)}<span>Tria</span><span class="tn">${esc(t.name)}</span></div>`}
+      <button class="btn ${done ? "gold" : "ghost small"}" data-action="to-final"${done ? " data-primary" : ""}>Aposta final${done ? " <kbd>Enter</kbd>" : " →"}</button>
+    </div>
+    <div class="board-scroll"><div class="grid" style="--n:${cats.length}">
+      <svg class="wire" viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true"><path d="M0 1 ${cats.map((_, k) => `Q ${(k + .5) * 100 / cats.length} 9 ${(k + 1) * 100 / cats.length} 1`).join(" ")}" fill="none" stroke="#5c4a40" stroke-width=".5" vector-effect="non-scaling-stroke" style="stroke-width:2px"/></svg>
+      ${cols}${cells}</div></div>
+  </div>`;
+}
+function vQuestion(){
+  const {c, r} = S.cur, cat = CATS[c], q = cat.qs[r], v = VALUES[r], ap = S.aposta.includes(keyOf(c, r)), ph = S.phase;
+  const ai = chooser(), at = S.teams[ai];
+  if (ph === "bet") {
+    const max = betMax(ai);
+    return `<div class="bet">
+      <p class="eyebrow">${cat.name} · casella de ${v}</p>
+      <div class="big">Aposta!</div>
+      <p class="say">Només respon <b style="color:${at.color}">${esc(at.name)}</b>. Podeu apostar de 0 a ${fmt(max)} punts. Si encerteu, els guanyeu; si falleu, els perdeu.</p>
+      <div class="stepper"><button data-action="bet" data-d="-100" aria-label="Resta 100">−</button><span class="val" aria-live="polite">${fmt(S.bet)}</span><button data-action="bet" data-d="100" aria-label="Suma 100">+</button></div>
+      <div class="controls" style="justify-content:center"><button class="btn ghost small" data-action="betset" data-v="0">Res</button><button class="btn ghost small" data-action="betset" data-v="${Math.round(max / 200) * 100}">La meitat</button><button class="btn ghost small" data-action="betset" data-v="${max}">Tot</button></div>
+      <button class="btn red" data-action="bet-ok" data-primary>Mostra la pregunta <kbd>Enter</kbd></button>
+    </div>`;
+  }
+  const revealed = ph === "revealed" || ph === "done";
+  const sheet = `<div class="sheet qsheet">
+    <div class="sheet-head"><span class="cat">${bulb(cat.c)} ${cat.name}</span><span>${ap ? `Aposta de ${esc(at.name)} · ${fmt(S.bet)} punts` : `Valor: ${v} punts`}</span></div>
+    <p class="qtext">${esc(q.q)}</p>
+    ${cat.hint ? `<p class="qhint">${esc(cat.hint)}</p>` : ""}
+    ${revealed ? `<div class="answer"><span class="pen">${esc(q.a)}</span>${q.x ? `<span class="x">${esc(q.x)}</span>` : ""}</div>` : ""}
+  </div>`;
+  let side;
+  if (ph === "done") {
+    const L = S.last;
+    side = `<p class="say loud">${L.text}</p><div class="stack"><button class="btn red" data-action="back" data-primary>${allUsed() ? "Anem a l'aposta final" : "Torna al tauler"} <kbd>Enter</kbd></button></div>`;
+  } else if (ph === "revealed") {
+    side = ap
+      ? `<p class="eyebrow">Ho ha encertat ${esc(at.name)}?</p>
+         <div class="stack"><div class="pair"><button class="btn gold" data-action="ap-judge" data-ok="1">Sí · ${signed(S.bet)}</button><button class="btn ghost" data-action="ap-judge" data-ok="0">No · ${signed(-S.bet)}</button></div></div>`
+      : `<p class="eyebrow">Qui l'ha encertat?</p>
+         <div class="picks">${teams().map((t, i) => `<button class="pick" style="--tc:${t.color}" data-action="pick" data-i="${i}" aria-pressed="${S.picked.includes(i)}"><span class="ck" aria-hidden="true"></span>${esc(t.name)}</button>`).join("")}</div>
+         <div class="stack"><button class="btn ghost small" data-action="pick-all">Tots</button><button class="btn red" id="awardbtn" data-action="award" data-primary>${awardLabel()}</button></div>`;
+  } else {
+    side = `${ap ? `<span class="betbadge">Respon ${esc(at.name)}</span>` : `<p class="eyebrow">Responen tots els equips</p>`}
+      ${tHTML(ph === "paused")}
+      ${ph === "time" ? `<p class="say loud">Temps! Bolis avall.</p>` : ""}
+      <div class="stack">
+        ${ph === "asking" || ph === "paused" ? `<button class="btn ghost" id="pausebtn" data-action="pause" data-space>${ph === "paused" ? "Continua" : "Pausa"} <kbd>Espai</kbd></button>` : ""}
+        <button class="btn gold" data-action="reveal" data-key="r" data-primary>Mostra la resposta <kbd>R</kbd></button>
+      </div>`;
+  }
+  return `<div class="qwrap">${sheet}<div class="side">${side}</div></div>`;
+}
+function awardLabel(){
+  const k = S.picked.length, v = VALUES[S.cur.r];
+  return (k ? `Suma ${v} a ${k === 1 ? "1 equip" : k + " equips"}` : "Ningú l'ha encertat") + ` <kbd>Enter</kbd>`;
+}
+function vFinal(){
+  const F = S.fin, ph = F.phase;
+  if (ph === "intro") return `<div class="bet">
+    <p class="eyebrow">Aposta final</p>
+    <div class="big" style="font-size:clamp(2.6rem,11vmin,8rem)">${FINALQ.cat}</div>
+    <p class="say">Cada equip escriu en un full, d'amagat, quants punts aposta: de 0 fins al total que té ara. Quan tothom ho tingui, ho introduïm aquí.</p>
+    <button class="btn red" data-action="fin-bets" data-primary>Introdueix les apostes <kbd>Enter</kbd></button></div>`;
+  if (ph === "bets") return `<div class="bet">
+    <p class="eyebrow">Aposta final · ${FINALQ.cat}</p><h2 class="h2">Les apostes</h2>
+    <div class="betrows">${teams().map((t, i) => { const max = Math.max(0, t.score); return `<div class="betrow"><span class="nm">${bulb(t.color)}${esc(t.name)} <span class="have">té ${fmt(t.score)}</span></span>
+      <div class="stepper"><button data-action="fbet" data-i="${i}" data-d="-100" aria-label="Resta 100 a ${esc(t.name)}">−</button><span class="val">${fmt(F.bets[i] || 0)}</span><button data-action="fbet" data-i="${i}" data-d="100" aria-label="Suma 100 a ${esc(t.name)}">+</button></div>
+      <button class="btn ghost small" data-action="fbetall" data-i="${i}" data-v="${max}">Tot</button></div>`; }).join("")}</div>
+    <button class="btn red" data-action="fin-q" data-primary>Mostra la pregunta final <kbd>Enter</kbd></button></div>`;
+  const revealed = ph === "reveal";
+  const sheet = `<div class="sheet qsheet"><div class="sheet-head"><span>Aposta final · ${FINALQ.cat}</span><span>60 segons</span></div>
+    <p class="qtext">${esc(FINALQ.q)}</p>
+    ${revealed ? `<div class="answer"><span class="pen">${esc(FINALQ.a)}</span><span class="x">${esc(FINALQ.x)}</span></div>` : ""}</div>`;
+  const side = revealed
+    ? `<p class="eyebrow">Qui l'ha encertat?</p>
+       <div class="betrows">${teams().map((t, i) => `<div class="betrow" style="grid-template-columns:minmax(0,1fr) auto"><span class="nm">${bulb(t.color)}${esc(t.name)} <span class="have">${fmt(F.bets[i] || 0)}</span></span>
+         <div class="seg" role="group" aria-label="${esc(t.name)}"><button data-action="fok" data-i="${i}" data-v="1" aria-pressed="${F.ok[i] === true}">Sí</button><button data-action="fok" data-i="${i}" data-v="0" aria-pressed="${F.ok[i] === false}">No</button></div></div>`).join("")}</div>
+       <div class="stack"><button class="btn red" data-action="fin-apply" data-primary>Corregeix i descobreix els guanyadors <kbd>Enter</kbd></button></div>`
+    : `<p class="eyebrow">Responen tots els equips</p>${tHTML(ph === "paused")}${ph === "time" ? `<p class="say loud">Temps!</p>` : ""}
+       <div class="stack">${ph === "q" || ph === "paused" ? `<button class="btn ghost" id="pausebtn" data-action="pause" data-space>${ph === "paused" ? "Continua" : "Pausa"} <kbd>Espai</kbd></button>` : ""}
+       <button class="btn gold" data-action="fin-reveal" data-key="r" data-primary>Mostra la resposta <kbd>R</kbd></button></div>`;
+  return `<div class="qwrap">${sheet}<div class="side" style="min-width:0">${side}</div></div>`;
+}
+function ranked(){
+  const arr = teams().map((t, i) => ({...t, i})).sort((a, b) => b.score - a.score);
+  arr.forEach((t, k) => { t.place = k > 0 && t.score === arr[k - 1].score ? arr[k - 1].place : k + 1; });
+  return arr;
+}
+function standRows(){
+  const arr = ranked(), max = Math.max(1, ...arr.map(t => t.score));
+  return arr.map(t => `<div class="srow" style="--tc:${t.color}"><span class="pl">${ORD[t.place - 1]}</span>${bulb(t.color)}<span class="nm">${esc(t.name)}</span><div class="track" aria-hidden="true"><div class="bar" data-w="${Math.max(0, t.score) / max * 100}"></div></div><span class="sc">${fmt(t.score)}</span></div>`).join("");
+}
+function vPodium(){
+  if (S.fphase !== "podium") return `<div class="final">
+    ${S.fphase === "rolling" ? `<div class="drum" aria-hidden="true">Corregint…</div>` : ""}
+    <p class="eyebrow">Notes definitives</p><h2 class="h1">I la millor nota de la classe és per a…</h2>
+    ${S.fphase === "rolling" ? "" : `<button class="btn gold" data-action="drum" data-primary>Publica les notes <kbd>Enter</kbd></button>`}</div>`;
+  const arr = ranked(), top = arr.slice(0, 3), win = arr.filter(t => t.place === 1);
+  const order = top.length === 2 ? [top[1], top[0]] : [top[1], top[0], top[2]];
+  const rest = arr.slice(3);
+  return `<div class="final">
+    <p class="eyebrow">Matrícula d'honor</p>
+    <h2 class="h1">${win.length > 1 ? "Empat al primer lloc!" : esc(win[0].name)}</h2>
+    <div class="podium">${order.map(t => `<div class="step p${Math.min(3, t.place)}" style="--tc:${t.color}"><span class="sn">${esc(t.name)}</span><span class="ss">${fmt(t.score)} punts</span><div class="block">${ORD[t.place - 1]}</div></div>`).join("")}</div>
+    ${rest.length ? `<div class="others">${rest.map(t => `<span>${ORD[t.place - 1]} ${esc(t.name)} · ${fmt(t.score)}</span>`).join("")}</div>` : ""}
+    <p class="hint">Bon Nadal i bones vacances!</p>
+    <div class="controls" style="justify-content:center"><button class="btn gold" data-action="new-game">Nova partida</button><button class="btn ghost" data-action="home">Torna a l'inici</button></div></div>`;
+}
+
+/* ---------- render ---------- */
+function label(){
+  const n = activeCats().length * 5;
+  return {cover:"Preparació", setup:"Preparació", rules:"Instruccions", board:`${S.used.length} de ${n} preguntes`, question:`${S.used.length + 1} de ${n}`, finalq:"Aposta final", podium:"Notes finals"}[S.screen] || "";
+}
+function render(){
+  if (S.screen === "question" && S.phase === "time") { tStop(); T.left = 0; }
+  if (S.screen === "finalq" && S.fin.phase === "time") { tStop(); T.left = 0; }
+  const v = {cover:vCover, setup:vSetup, rules:vRules, board:vBoard, question:vQuestion, finalq:vFinal, podium:vPodium}[S.screen] || vCover;
+  $("#stage").innerHTML = `<div class="screen">${v()}</div>`;
+  $("#stage").scrollTop = 0;
+  $("#rchip").textContent = label();
+  renderBoard(); tPaint();
+  save();
+}
+function renderBoard(){
+  const b = $("#board"), show = ["rules","board","question","finalq"].includes(S.screen);
+  b.hidden = !show; if (!show) return;
+  const ts = teams(), ai = (S.screen === "board" || S.screen === "question") ? chooser() : -1;
+  b.innerHTML = ts.map((t, i) => `<div class="chip${i === ai ? " active" : ""}" id="chip-${i}" style="--tc:${t.color}">
+    ${bulb(t.color)}<span class="nm">${esc(t.name)}</span><span class="sc">${fmt(t.score)}</span>
+    <span class="adj"><button data-action="adj" data-i="${i}" data-d="100" aria-label="Suma 100 punts a ${esc(t.name)}">+</button><button data-action="adj" data-i="${i}" data-d="-100" aria-label="Resta 100 punts a ${esc(t.name)}">−</button></span></div>`).join("");
+}
+function growBars(){ requestAnimationFrame(() => requestAnimationFrame(() => document.querySelectorAll(".bar[data-w]").forEach(b => b.style.width = b.dataset.w + "%"))); }
+function popChip(i, d){
+  if (!d) return;
+  const c = $(`#chip-${i}`); if (!c) return;
+  c.classList.remove("bump"); void c.offsetWidth; c.classList.add("bump");
+  const s = document.createElement("span"); s.className = "plus" + (d < 0 ? " minus" : ""); s.textContent = signed(d);
+  c.appendChild(s); setTimeout(() => s.remove(), 1350);
+}
+function updateTools(){
+  const bs = $("#b-sound"); bs.setAttribute("aria-pressed", Snd.on); bs.querySelector(".tl").textContent = Snd.on ? "So" : "Sense so";
+  $("#b-music").setAttribute("aria-pressed", Snd.music);
+}
+
+/* ---------- overlays ---------- */
+function closeOverlay(){ const ov = $("#overlay"); ov.hidden = true; ov.innerHTML = ""; overlayKind = null; }
+function openMenu(confirm){
+  overlayKind = "menu"; const ov = $("#overlay"); ov.hidden = false;
+  ov.innerHTML = `<div class="panel" role="dialog" aria-modal="true" aria-labelledby="mt">
+    <h2 id="mt" class="h3">Menú</h2>
+    <button class="mitem" data-action="stand-ov">Mostra la classificació</button>
+    <button class="mitem" data-action="goto-board">Torna al tauler (sense puntuar aquesta pregunta)</button>
+    <button class="mitem" data-action="to-final">Salta a l'aposta final</button>
+    <button class="mitem" data-action="goto-rules">Torna a les instruccions</button>
+    <button class="mitem" data-action="goto-setup">Canvia els equips</button>
+    <button class="mitem" data-action="home">Torna a la portada</button>
+    ${confirm ? `<div class="confirm"><p>Segur? Es buidarà el tauler i tots els marcadors tornaran a zero.</p><button class="btn red small" data-action="reset-yes">Sí, reinicia</button><button class="btn ghost small" data-action="menu">No</button></div>`
+              : `<button class="mitem danger" data-action="reset-ask">Reinicia la partida</button>`}
+    <div class="keys">Dreceres: <kbd>Enter</kbd> acció principal · <kbd>Espai</kbd> pausa · <kbd>R</kbd> resposta · <kbd>F</kbd> pantalla completa · <kbd>M</kbd> so</div>
+    <button class="btn ghost small" data-action="close">Tanca</button></div>`;
+  ov.querySelector("button")?.focus();
+}
+function openStandings(){
+  overlayKind = "menu"; const ov = $("#overlay"); ov.hidden = false;
+  ov.innerHTML = `<div class="panel" role="dialog" aria-modal="true" aria-labelledby="st"><h2 id="st" class="h3">Classificació</h2><div class="stand">${standRows()}</div>
+    <button class="btn ghost small" data-action="close" data-primary>Tanca</button></div>`;
+  growBars();
+}
+
+/* ---------- joc ---------- */
+function newBoard(){
+  const cats = activeCats();
+  const pool = shuffle(cats.flatMap(c => [1,2,3,4].map(r => ({c, r}))));
+  const ap = [];
+  for (const p of pool) { if (ap.length < 2 && !ap.some(x => x.c === p.c)) ap.push(p); }
+  S.aposta = ap.map(p => keyOf(p.c, p.r)); S.used = []; S.turn = 0; S.cur = null;
+  S.fin = {phase:"intro", bets:[], ok:[]}; S.fphase = "suspense";
+}
+function togglePause(){
+  const fin = S.screen === "finalq", ph = fin ? S.fin.phase : S.phase, run = fin ? "q" : "asking";
+  let next;
+  if (ph === run) { tPause(); if ((fin ? S.fin.phase : S.phase) !== run) return; next = "paused"; }
+  else if (ph === "paused") { next = run; tResume(); }
+  else return;
+  if (fin) S.fin.phase = next; else S.phase = next;
+  const b = $("#pausebtn"); if (b) b.innerHTML = (next === "paused" ? "Continua" : "Pausa") + " <kbd>Espai</kbd>";
+  $(".timer")?.classList.toggle("paused", next === "paused");
+  save();
+}
+function pauseIfRunning(){ if (T.running) togglePause(); }
+function openCell(c, r){
+  if (S.used.includes(keyOf(c, r))) return;
+  S.cur = {c, r}; S.picked = []; S.last = null; S.screen = "question";
+  if (S.aposta.includes(keyOf(c, r))) { const m = betMax(chooser()); S.bet = Math.round(m / 200) * 100; S.phase = "bet"; render(); Snd.aposta(); }
+  else { Snd.select(); askNow(); }
+}
+function askNow(){ S.phase = "asking"; tSet(S.set.t); render(); tStart(S.set.t, () => { S.phase = "time"; render(); }); }
+function finishQuestion(text, deltas){
+  S.used.push(keyOf(S.cur.c, S.cur.r));
+  deltas.forEach(([i, d]) => S.teams[i].score += d);
+  const any = deltas.some(([, d]) => d > 0);
+  any ? Snd.correct() : Snd.wrong();
+  S.last = {text}; S.phase = "done"; render();
+  deltas.forEach(([i, d]) => popChip(i, d));
+}
+function back(){
+  S.turn++; S.cur = null;
+  if (allUsed()) { S.screen = "finalq"; S.fin = {phase:"intro", bets:[], ok:[]}; render(); Snd.jingle(); }
+  else { S.screen = "board"; render(); }
+}
+function act(a, d){
+  if (busy) return;
+  switch (a) {
+    case "sound": Snd.setOn(!Snd.on); updateTools(); break;
+    case "music": Snd.music = !Snd.music; Snd.music ? Snd.startMusic() : Snd.stopMusic(); updateTools(); break;
+    case "fs": toggleFS(); break;
+    case "menu": pauseIfRunning(); openMenu(false); break;
+    case "reset-ask": openMenu(true); break;
+    case "close": closeOverlay(); break;
+    case "stand-ov": openStandings(); break;
+    case "goto-board": tStop(); closeOverlay(); if (S.screen === "question") { S.cur = null; S.screen = "board"; render(); } break;
+    case "goto-rules": tStop(); closeOverlay(); S.screen = "rules"; render(); break;
+    case "goto-setup": tStop(); closeOverlay(); S.screen = "setup"; render(); break;
+    case "home": tStop(); closeOverlay(); if (S.screen !== "setup") saved = JSON.parse(JSON.stringify(S)); S.screen = "cover"; render(); break;
+    case "reset-yes": tStop(); closeOverlay(); S.teams.forEach(t => t.score = 0); newBoard(); S.screen = "rules"; render(); break;
+    case "go-setup": S.screen = "setup"; render(); break;
+    case "continue": S = settle(saved); saved = null; render(); break;
+    case "opt": if (d.k === "nTeams") S.nTeams = +d.v; else S.set[d.k] = +d.v; render(); break;
+    case "cat": { const i = +d.i; if (S.set.cats[i] && activeCats().length <= 3) break; S.set.cats[i] = !S.set.cats[i]; render(); break; }
+    case "start": saved = null; S.teams.forEach(t => t.score = 0); newBoard(); S.screen = "rules"; render(); Snd.jingle(); break;
+    case "to-board": S.screen = "board"; render(); break;
+    case "cell": openCell(+d.c, +d.r); break;
+    case "bet": { const m = betMax(chooser()); S.bet = Math.min(m, Math.max(0, S.bet + +d.d)); render(); break; }
+    case "betset": S.bet = Math.min(betMax(chooser()), Math.max(0, +d.v)); render(); break;
+    case "bet-ok": Snd.select(); askNow(); break;
+    case "pause": togglePause(); break;
+    case "reveal": tStop(); S.phase = "revealed"; S.picked = []; Snd.reveal(); render(); break;
+    case "pick": {
+      const i = +d.i, k = S.picked.indexOf(i);
+      k >= 0 ? S.picked.splice(k, 1) : S.picked.push(i);
+      document.querySelector(`.pick[data-i="${i}"]`)?.setAttribute("aria-pressed", k < 0);
+      const ab = $("#awardbtn"); if (ab) ab.innerHTML = awardLabel(); save(); break;
+    }
+    case "pick-all":
+      S.picked = range(S.nTeams);
+      document.querySelectorAll(".pick").forEach(b => b.setAttribute("aria-pressed", "true"));
+      $("#awardbtn").innerHTML = awardLabel(); save(); break;
+    case "award": {
+      const v = VALUES[S.cur.r], got = S.picked.slice();
+      finishQuestion(got.length ? `${signed(v)} per a ${got.length === 1 ? esc(S.teams[got[0]].name) : got.length + " equips"}` : "Pregunta deserta", got.map(i => [i, v]));
+      break;
+    }
+    case "ap-judge": {
+      const ok = d.ok === "1", ai = chooser(), dv = ok ? S.bet : -S.bet;
+      finishQuestion(`${ok ? "Aposta guanyada" : "Aposta perduda"}: ${signed(dv)} per a ${esc(S.teams[ai].name)}`, [[ai, dv]]);
+      break;
+    }
+    case "back": back(); break;
+    case "to-final": tStop(); closeOverlay(); S.screen = "finalq"; S.fin = {phase:"intro", bets:[], ok:[]}; render(); Snd.jingle(); break;
+    case "fin-bets": S.fin.phase = "bets"; S.fin.bets = teams().map(() => 0); render(); break;
+    case "fbet": { const i = +d.i, m = Math.max(0, S.teams[i].score); S.fin.bets[i] = Math.min(m, Math.max(0, (S.fin.bets[i] || 0) + +d.d)); render(); break; }
+    case "fbetall": S.fin.bets[+d.i] = +d.v; render(); break;
+    case "fin-q": S.fin.phase = "q"; tSet(60); render(); Snd.aposta(); tStart(60, () => { S.fin.phase = "time"; render(); }); break;
+    case "fin-reveal": tStop(); S.fin.phase = "reveal"; S.fin.ok = teams().map(() => null); Snd.reveal(); render(); break;
+    case "fok": S.fin.ok[+d.i] = d.v === "1"; render(); break;
+    case "fin-apply":
+      teams().forEach((t, i) => { const b = S.fin.bets[i] || 0; if (S.fin.ok[i] === true) t.score += b; else if (S.fin.ok[i] === false) t.score -= b; });
+      S.screen = "podium"; S.fphase = "suspense"; render(); break;
+    case "drum":
+      S.fphase = "rolling"; render(); Snd.drumroll(2.4); busy = true;
+      setTimeout(() => { busy = false; S.fphase = "podium"; render(); Snd.fanfare(); confetti(240); }, 2500);
+      break;
+    case "new-game": S.teams.forEach(t => t.score = 0); newBoard(); S.screen = "rules"; render(); Snd.jingle(); break;
+    case "adj": { const i = +d.i, v = +d.d; S.teams[i].score += v; renderBoard(); popChip(i, v); save(); break; }
+  }
+}
+function toggleFS(){
+  try {
+    if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+    else if (document.documentElement.requestFullscreen) document.documentElement.requestFullscreen().catch(() => {});
+  } catch(e) {}
+}
+
+/* ---------- esdeveniments ---------- */
+document.addEventListener("click", e => {
+  const b = e.target.closest("[data-action]"); if (!b || b.disabled) return;
+  Snd.init(); act(b.dataset.action, b.dataset);
+});
+document.addEventListener("input", e => {
+  const i = e.target.dataset && e.target.dataset.team;
+  if (i !== undefined) { S.teams[+i].name = e.target.value.trim() || PRESETS[+i].name; save(); }
+});
+document.addEventListener("keydown", e => {
+  if (e.target.matches && e.target.matches("input,textarea")) { if (e.key === "Enter") e.target.blur(); return; }
+  if (e.altKey || e.ctrlKey || e.metaKey || e.repeat) return;
+  Snd.init();
+  const ov = $("#overlay"), scope = ov.hidden ? document : ov;
+  if (e.key === "Escape" && overlayKind === "menu") { closeOverlay(); return; }
+  if (e.key === "f" || e.key === "F") { toggleFS(); return; }
+  if (e.key === "m" || e.key === "M") { act("sound"); return; }
+  let el = null;
+  if (e.key === "Enter") el = scope.querySelector("[data-primary]");
+  else if (e.key === " ") el = scope.querySelector("[data-space]");
+  else if (e.key === "r" || e.key === "R") el = scope.querySelector('[data-key="r"]');
+  if (e.key === " " || (e.key === "Enter" && el)) e.preventDefault();
+  if (el) { if (document.activeElement && document.activeElement.blur) document.activeElement.blur(); el.click(); }
+});
+
+/* ---------- llums de fons i confeti ---------- */
+(function bokeh(){
+  const cv = $("#bokeh"), cx = cv.getContext("2d"); let W, H, dots = [];
+  const cols = ["255,77,94","255,181,61","61,220,132","70,200,255","255,111,207","169,139,255"];
+  function draw(){
+    cx.clearRect(0, 0, W, H);
+    for (const d of dots) {
+      const g = cx.createRadialGradient(d.x, d.y, 0, d.x, d.y, d.r);
+      g.addColorStop(0, `rgba(${d.c},${d.a})`); g.addColorStop(1, `rgba(${d.c},0)`);
+      cx.fillStyle = g; cx.beginPath(); cx.arc(d.x, d.y, d.r, 0, 6.283); cx.fill();
+    }
+  }
+  function size(){
+    const dpr = Math.min(2, devicePixelRatio || 1); W = cv.width = innerWidth * dpr; H = cv.height = innerHeight * dpr;
+    dots = range(22).map(() => ({x:Math.random() * W, y:Math.random() * H, r:(30 + Math.random() * 90) * dpr, c:cols[Math.floor(Math.random() * cols.length)], a:.05 + Math.random() * .07, vx:(Math.random() - .5) * .15 * dpr, vy:(Math.random() - .5) * .15 * dpr}));
+    draw();
+  }
+  function step(){ for (const d of dots) { d.x += d.vx; d.y += d.vy; if (d.x < -d.r) d.x = W + d.r; if (d.x > W + d.r) d.x = -d.r; if (d.y < -d.r) d.y = H + d.r; if (d.y > H + d.r) d.y = -d.r; } draw(); requestAnimationFrame(step); }
+  addEventListener("resize", size); size(); if (!reduced()) requestAnimationFrame(step);
+})();
+function confetti(n){
+  if (reduced()) return;
+  const cv = $("#confetti"), cx = cv.getContext("2d"), dpr = Math.min(2, devicePixelRatio || 1);
+  cv.hidden = false; cv.width = innerWidth * dpr; cv.height = innerHeight * dpr;
+  const cols = ["#ff4d5e","#ffc65c","#fbf3e8","#3ddc84","#46c8ff","#a98bff"];
+  const P = range(n).map(() => ({x:cv.width / 2 + (Math.random() - .5) * cv.width * .4, y:cv.height * .4, vx:(Math.random() - .5) * 20 * dpr, vy:(-Math.random() * 17 - 6) * dpr,
+    r:Math.random() * 6.28, vr:(Math.random() - .5) * .3, w:(7 + Math.random() * 8) * dpr, h:(4 + Math.random() * 6) * dpr, c:cols[Math.floor(Math.random() * cols.length)]}));
+  const t0 = performance.now();
+  (function f(now){
+    cx.clearRect(0, 0, cv.width, cv.height);
+    for (const p of P) { p.vy += .42 * dpr; p.vx *= .99; p.x += p.vx; p.y += p.vy; p.r += p.vr; cx.save(); cx.translate(p.x, p.y); cx.rotate(p.r); cx.fillStyle = p.c; cx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h); cx.restore(); }
+    if (now - t0 < 4800) requestAnimationFrame(f); else { cx.clearRect(0, 0, cv.width, cv.height); cv.hidden = true; }
+  })(t0);
+}
+
+/* ---------- arrencada ---------- */
+function start(data){
+  if (data && data.S) { S = settle(data.S); }
+  else {
+    const o = loadSaved();
+    if (o) {
+      S.nTeams = o.nTeams || 4; S.set = Object.assign(S.set, o.set || {});
+      S.teams = PRESETS.map((p, i) => ({...p, name:(o.teams[i] && o.teams[i].name) || p.name, score:0}));
+      if (o.screen && o.screen !== "cover" && o.screen !== "setup") saved = o;
+    }
+  }
+  render(); updateTools();
+}
+window.claude?.hot?.snapshot?.(() => ({S}));
+window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {});
+</script>
+
+</body>
+</html>
